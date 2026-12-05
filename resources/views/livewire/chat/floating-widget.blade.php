@@ -368,7 +368,7 @@ new class extends Component {
                         @else
                             @php $msg = $group['message']; @endphp
                             <div wire:key="float-msg-{{ $msg->id }}" @if($msg->isUser()) x-show="pendingUserMessage !== @js($msg->content)" @endif class="flex {{ $msg->isUser() ? 'justify-end' : 'justify-start' }} gap-2 w-full">
-                                <div class="min-w-0 w-fit max-w-[88%] break-words rounded-2xl px-3 py-2 text-left text-xs {{ $msg->isUser() ? 'bg-[#244e49] text-white rounded-tr-sm' : 'bg-white text-[#344950] border border-[#dce1de]/80 rounded-tl-sm shadow-none' }} leading-relaxed">
+                                <div class="{{ $msg->isUser() ? 'w-max max-w-[88%] flex-none' : 'min-w-0 w-fit max-w-[88%]' }} break-words rounded-2xl px-3 py-2 text-left text-xs {{ $msg->isUser() ? 'bg-[#244e49] text-white rounded-tr-sm' : 'bg-white text-[#344950] border border-[#dce1de]/80 rounded-tl-sm shadow-none' }} leading-relaxed">
                                     @if($msg->isUser())
                                         <div class="text-left whitespace-pre-wrap font-sans">
                                             {{ $msg->content }}
