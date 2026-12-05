@@ -18,10 +18,6 @@ use Livewire\Volt\Volt;
 
 Route::middleware('guest')->group(function () {
 
-    // Registrasi akun baru (termasuk input kata rahasia)
-    Volt::route('register', 'pages.auth.register')
-        ->name('register');
-
     // Login
     Volt::route('login', 'pages.auth.login')
         ->name('login');

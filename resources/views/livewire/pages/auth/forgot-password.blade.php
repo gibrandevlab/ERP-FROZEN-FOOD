@@ -1,6 +1,8 @@
 <?php
 
 use App\Models\User;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rules;
 use Livewire\Attributes\Layout;
 use Livewire\Volt\Component;
@@ -29,13 +31,25 @@ new #[Layout('layouts.guest')] class extends Component
             'password'        => ['required', 'string', 'confirmed', Rules\Password::defaults()],
         ]);
 
+        $ip = (string) request()->ip();
+        $emailKey = 'account-recovery:'.Str::transliterate(Str::lower(trim($this->email)).'|'.$ip);
+
+        if (RateLimiter::tooManyAttempts($emailKey, 5)) {
+            $wait = RateLimiter::availableIn($emailKey);
+            $this->addError('recovery_phrase', 'Terlalu banyak percobaan pemulihan. Coba lagi dalam '.$wait.' detik.');
+            return;
+        }
+
         $user = User::where('email', $this->email)->first();
 
         // Pesan error dibuat generik agar tidak bisa ditebak mana email yang terdaftar
         if (! $user || ! $user->verifyRecoveryPhrase($this->recovery_phrase)) {
+            RateLimiter::hit($emailKey, 900);
             $this->addError('recovery_phrase', 'Email atau kata rahasia tidak cocok. Periksa kembali.');
             return;
         }
+
+        RateLimiter::clear($emailKey);
 
         // Cast 'hashed' di model User otomatis mengenkripsi password baru
         $user->update(['password' => $this->password]);
