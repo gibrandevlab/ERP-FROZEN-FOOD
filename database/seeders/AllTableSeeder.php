@@ -234,6 +234,10 @@ class AllTableSeeder extends Seeder
         $products = [];
         foreach ($catalog as $i => [$name, $cat, $sup, $loc, $cost, $price, $wh, $whMin, $minStock, $unit, $lead, $pop]) {
             $id = $i + 1;
+            $retailMargin = mt_rand(38, 55) / 100;
+            $whMargin = mt_rand(30, 37) / 100;
+            $price = (int) (round(($cost * (1 + $retailMargin)) / 500) * 500);
+            $wh = (int) (round(($cost * (1 + $whMargin)) / 500) * 500);
             $products[] = [
                 'id' => $id,
                 'category_id' => $cat,
@@ -308,6 +312,27 @@ class AllTableSeeder extends Seeder
 
         // Keep this order so referenced parent records exist first.
         // users & permissions sudah di-insert di atas (ID asli dari database).
+        $productNames = array_column($products, 'name', 'id');
+        $locationNames = array_column($locations, 'name', 'id');
+        $ledgerItems = [];
+        $liId = 0;
+        foreach ($this->ledgers as $ledger) {
+            if (($ledger['product_id'] ?? null) === null) {
+                continue;
+            }
+            $qty = max(1, (int) ($ledger['quantity'] ?? 1));
+            $ledgerItems[] = [
+                'id' => ++$liId,
+                'ledger_id' => $ledger['id'],
+                'product_id' => $ledger['product_id'],
+                'location_id' => $ledger['location_id'],
+                'product_name' => $productNames[$ledger['product_id']] ?? 'Produk',
+                'location_name' => $locationNames[$ledger['location_id']] ?? 'Lokasi',
+                'quantity' => $qty,
+                'unit_price' => round(((float) $ledger['amount']) / $qty, 2),
+            ];
+        }
+
         $recordsByTable = [
             'categories' => $categories,
             'locations' => $locations,
@@ -315,6 +340,7 @@ class AllTableSeeder extends Seeder
             'customers' => $customers,
             'products' => $products,
             'ledgers' => $this->ledgers,
+            'ledger_items' => $ledgerItems,
             'stocks' => $stocks,
             'purchase_requests' => $this->purchaseRequests,
             'user_permissions' => $userPermissions,
@@ -363,6 +389,53 @@ class AllTableSeeder extends Seeder
                 DB::table($table)->insert($chunk);
             }
         }
+
+        // Audit logs (tidak punya updated_at, subject_id pakai ID yang sudah digeser).
+        $actorNames = [
+            'admin' => 'Riza Admin',
+            'kasir' => 'Siti Rahma',
+            'gudang' => 'Budi Santoso',
+            'purchasing' => 'Dewi Lestari',
+        ];
+        $auditLogs = [];
+        foreach ($this->ledgers as $ledger) {
+            $actorRole = $ledger['type'] === self::INCOME ? 'kasir' : 'purchasing';
+            $subjectId = (string) ($ledger['id'] + $offsets['ledgers']);
+            $auditLogs[] = [
+                'actor_id' => $this->userId[$actorRole],
+                'actor_name' => $actorNames[$actorRole],
+                'event' => 'created',
+                'subject_type' => \App\Models\Ledger::class,
+                'subject_id' => $subjectId,
+                'subject_label' => $ledger['title'],
+                'changes' => json_encode([
+                    'type' => ['old' => null, 'new' => $ledger['type']],
+                    'title' => ['old' => null, 'new' => $ledger['title']],
+                    'amount' => ['old' => null, 'new' => $ledger['amount']],
+                ], JSON_UNESCAPED_UNICODE),
+                'created_at' => Carbon::parse($ledger['date'])->setTime(10, 0),
+            ];
+        }
+        foreach ($this->purchaseRequests as $pr) {
+            $subjectId = (string) ($pr['id'] + $offsets['purchase_requests']);
+            $auditLogs[] = [
+                'actor_id' => $this->userId['gudang'],
+                'actor_name' => $actorNames['gudang'],
+                'event' => 'created',
+                'subject_type' => \App\Models\PurchaseRequest::class,
+                'subject_id' => $subjectId,
+                'subject_label' => $pr['ticket_number'],
+                'changes' => json_encode([
+                    'ticket_number' => ['old' => null, 'new' => $pr['ticket_number']],
+                    'status' => ['old' => null, 'new' => $pr['status']],
+                    'requested_qty' => ['old' => null, 'new' => $pr['requested_qty']],
+                ], JSON_UNESCAPED_UNICODE),
+                'created_at' => $pr['created_at'] ?? $now,
+            ];
+        }
+        foreach (array_chunk($auditLogs, 200) as $chunk) {
+            DB::table('audit_logs')->insert($chunk);
+        }
     }
 
     // ==================================================================
@@ -371,7 +444,7 @@ class AllTableSeeder extends Seeder
 
     private function simulate(): void
     {
-        $start = $this->today->copy()->subMonths(6);
+        $start = $this->today->copy()->subYears(2);
 
         // Stok awal: tiap produk dibeli lewat PR yang diterima tepat di hari pertama.
         foreach ($this->meta as $pid => $m) {
@@ -425,7 +498,7 @@ class AllTableSeeder extends Seeder
     /** Penjualan harian -> ledger income, stok berkurang. */
     private function generateSales(Carbon $d): void
     {
-        $count = $d->isWeekend() ? mt_rand(10, 18) : mt_rand(6, 12);
+        $count = $d->isWeekend() ? mt_rand(12, 20) : mt_rand(8, 14);
 
         for ($n = 0; $n < $count; $n++) {
             $pid = $this->weightedProducts[mt_rand(0, count($this->weightedProducts) - 1)];

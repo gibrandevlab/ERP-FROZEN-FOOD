@@ -68,14 +68,14 @@ class User extends Authenticatable
     }
 
     /**
-     * Cek apakah user boleh mengirim pesan ke AI (kuota & enable status).
-     * Admin selalu boleh (tidak dibatasi).
+     * Cek apakah user boleh mengirim pesan ke AI (kuota & status enable).
+     * Admin tanpa konfigurasi limit tetap unlimited; limit eksplisit berlaku untuk semua user.
      */
     public function canUseChatAI(): bool
     {
-        if ($this->is_admin) return true;
         $limit = $this->tokenLimit;
-        if (! $limit) return true; // belum ada record = unlimited
+        if (! $limit) return true;
+
         return $limit->canSendMessage();
     }
 
@@ -85,7 +85,7 @@ class User extends Authenticatable
     public function chatQuotaErrorMessage(): string
     {
         $limit = $this->tokenLimit;
-        if (! $limit || ! $this->tokenLimit) return '';
+        if (! $limit) return '';
         if (! $limit->is_enabled) return 'Akses AI Anda telah dinonaktifkan oleh administrator.';
         if ($limit->daily_token_limit > 0 && $limit->todayUsage() >= $limit->daily_token_limit) {
             return "Kuota harian Anda ({$limit->daily_token_limit} token) telah habis. Coba lagi besok.";

@@ -17,6 +17,7 @@ class ChatMessage extends Model
         'content',
         'tool_call_id',
         'tool_calls_json',
+        'generation_status',
     ];
 
     /**

@@ -18,6 +18,13 @@
         body {
             font-family: 'Plus Jakarta Sans', sans-serif;
         }
+        [x-cloak] {
+            display: none !important;
+        }
+        .app-content > :first-child {
+            margin-left: 0 !important;
+            margin-right: 0 !important;
+        }
         .app-bg {
             background: linear-gradient(160deg, #f7f8f5 0%, #f5f6f3 60%, #edf2ee 100%);
             min-height: 100vh;
@@ -145,17 +152,26 @@
         {{-- Normal App Layout untuk Halaman Lain --}}
         <div class="min-h-screen flex flex-col relative">
             {{-- Top Brand Bar --}}
-            <header class="sticky top-0 z-30 border-b border-[#dce1de]/70 bg-white/85 backdrop-blur-xl">
+            <header class="sticky top-0 z-30 border-b border-[#dce1de]/70 bg-white">
                 <div class="mx-auto flex h-16 sm:h-20 max-w-[1600px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-                    <a href="{{ route('dashboard') }}" wire:navigate class="flex min-w-0 items-center gap-3" @click="playClick()">
-                        <span class="flex h-10 w-10 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-lg bg-[#244e49] text-white shadow-none shadow-[#244e49]/15">
-                            <svg class="h-5 w-5 sm:h-6 sm:w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
-                        </span>
-                        <span class="min-w-0">
-                            <span class="block truncate text-base sm:text-lg lg:text-xl font-extrabold tracking-tight text-[#172c35]">Inventory Dashboard</span>
-                            <span class="hidden text-xs font-semibold text-[#315b50] sm:block">Sistem Manajemen Inventaris</span>
-                        </span>
-                    </a>
+                    <div class="flex min-w-0 items-center gap-2 sm:gap-3">
+                        <button type="button" @click="toggleSidebar(); playClick()"
+                                class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-[#52646a] transition hover:bg-[#f5f6f3] hover:text-[#244e49]"
+                                :aria-label="isMobile ? (sidebarOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi') : (sidebarCollapsed ? 'Perlebar menu navigasi' : 'Ciutkan menu navigasi')"
+                                title="Buka atau ciutkan menu">
+                            <svg x-show="isMobile || !sidebarCollapsed" class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                            <svg x-show="!isMobile && sidebarCollapsed" x-cloak class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 5l7 7-7 7"/></svg>
+                        </button>
+                        <a href="{{ route('dashboard') }}" wire:navigate class="flex min-w-0 items-center gap-3" @click="playClick()">
+                            <span class="flex h-10 w-10 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-lg bg-[#244e49] text-white shadow-none shadow-[#244e49]/15">
+                                <svg class="h-5 w-5 sm:h-6 sm:w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+                            </span>
+                            <span class="min-w-0">
+                                <span class="block truncate text-base sm:text-lg lg:text-xl font-extrabold tracking-tight text-[#172c35]">Inventory Dashboard</span>
+                                <span class="hidden text-xs font-semibold text-[#315b50] sm:block">Sistem Manajemen Inventaris</span>
+                            </span>
+                        </a>
+                    </div>
                     <div class="hidden items-center gap-3 sm:flex">
                         <a href="{{ route('chat.index') }}" wire:navigate @click="playClick()" class="flex items-center gap-2 py-2 px-3.5 rounded-lg bg-gradient-to-r from-[#244e49] to-[#17343d] text-white text-xs font-extrabold shadow-none hover:shadow-none hover:from-[#1b4038] hover:to-[#17343d] transition-all">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
@@ -175,61 +191,80 @@
                 </div>
             @endif
 
-            {{-- Main Content Container --}}
-            <main class="mx-auto w-full max-w-[1600px] flex-1 px-4 pb-28 pt-5 sm:px-6 sm:pt-7 lg:px-8 lg:pb-32">
-                {{ $slot }}
-            </main>
+            <div class="flex min-h-0 flex-1">
+                <div x-show="sidebarOpen && isMobile" x-cloak x-transition.opacity
+                     class="fixed inset-x-0 bottom-0 top-16 z-40 bg-[#172c35]/30 sm:top-20 md:hidden"
+                     @click="sidebarOpen = false" aria-hidden="true"></div>
+                <aside :class="[
+                           sidebarOpen ? 'translate-x-0' : '-translate-x-full',
+                           sidebarCollapsed ? 'md:w-[76px]' : 'md:w-64'
+                       ]"
+                       class="fixed bottom-0 left-0 top-16 z-50 w-72 border-r border-[#dce1de]/80 bg-[#f7f8f5] transition-all duration-200 sm:top-20 md:sticky md:top-20 md:h-[calc(100vh-5rem)] md:shrink-0 md:self-start md:translate-x-0">
+                    @include('livewire.layout.navigation')
+                </aside>
+
+                <main class="app-content w-full min-w-0 flex-1 px-4 pb-8 pt-5 sm:px-6 sm:pt-7 lg:px-8">
+                    {{ $slot }}
+                </main>
+            </div>
 
             {{-- Floating Mini AI Chat Widget --}}
             <livewire:chat.floating-widget />
-
-            {{-- Floating Navigation Bar (Z-Index disesuaikan ke 40 agar tidak bentrok dengan floating chat) --}}
-            <nav class="fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(12px,env(safe-area-inset-bottom))] sm:px-4">
-                <div class="mx-auto max-w-[500px] sm:max-w-[620px] rounded-lg border border-[#dce1de]/80 bg-white/95 p-1.5 shadow-[0_12px_36px_rgba(23,44,53,.14)] backdrop-blur-xl">
-                    <div class="flex h-14 sm:h-16 items-center justify-around gap-1">
-                        <a href="{{ route('dashboard') }}" wire:navigate @click="playClick()"
-                           class="flex flex-1 flex-col items-center justify-center py-1.5 px-2 rounded-lg transition-all duration-200 {{ request()->routeIs('dashboard') ? 'bg-[#e8efeb] text-[#315b50] font-bold' : 'text-[#71817f] hover:bg-[#f5f6f3] hover:text-[#344950] font-semibold' }}">
-                            <svg class="h-5 w-5 sm:h-6 sm:w-6 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10.5L12 3l9 7.5M5.5 9v11h13V9M9 20v-6h6v6"/></svg>
-                            <span class="text-[10px] sm:text-xs">Beranda</span>
-                        </a>
-                        <a href="{{ route('stok.index') }}" wire:navigate @click="playClick()"
-                           class="flex flex-1 flex-col items-center justify-center py-1.5 px-2 rounded-lg transition-all duration-200 {{ request()->routeIs('stok.*') ? 'bg-[#e8efeb] text-[#315b50] font-bold' : 'text-[#71817f] hover:bg-[#f5f6f3] hover:text-[#344950] font-semibold' }}">
-                            <svg class="h-5 w-5 sm:h-6 sm:w-6 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
-                            <span class="text-[10px] sm:text-xs">Stok</span>
-                        </a>
-                        <a href="{{ route('pembukuan.index') }}" wire:navigate @click="playClick()"
-                           class="flex flex-1 flex-col items-center justify-center py-1.5 px-2 rounded-lg transition-all duration-200 {{ request()->routeIs('pembukuan.*') ? 'bg-[#e8efeb] text-[#315b50] font-bold' : 'text-[#71817f] hover:bg-[#f5f6f3] hover:text-[#344950] font-semibold' }}">
-                            <svg class="h-5 w-5 sm:h-6 sm:w-6 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 19V9h4v10H4zm6 0V5h4v14h-4zm6 0v-7h4v7h-4z"/></svg>
-                            <span class="text-[10px] sm:text-xs">Transaksi</span>
-                        </a>
-                        @if(auth()->user()->is_admin ?? true)
-                        <a href="{{ route('admin.pengguna.index') }}" wire:navigate @click="playClick()"
-                           class="flex flex-1 flex-col items-center justify-center py-1.5 px-2 rounded-lg transition-all duration-200 {{ request()->routeIs('admin.*') ? 'bg-[#e8efeb] text-[#315b50] font-bold' : 'text-[#71817f] hover:bg-[#f5f6f3] hover:text-[#344950] font-semibold' }}">
-                            <svg class="h-5 w-5 sm:h-6 sm:w-6 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M16 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2m6-10a4 4 0 100-8 4 4 0 000 8zm10 10v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
-                            <span class="text-[10px] sm:text-xs">Admin</span>
-                        </a>
-                        @endif
-                        <a href="{{ route('profile') }}" wire:navigate @click="playClick()"
-                           class="flex flex-1 flex-col items-center justify-center py-1.5 px-2 rounded-lg transition-all duration-200 {{ request()->routeIs('profile') ? 'bg-[#e8efeb] text-[#315b50] font-bold' : 'text-[#71817f] hover:bg-[#f5f6f3] hover:text-[#344950] font-semibold' }}">
-                            <svg class="h-5 w-5 sm:h-6 sm:w-6 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M20 21a8 8 0 00-16 0m8-10a4 4 0 100-8 4 4 0 000 8z"/></svg>
-                            <span class="text-[10px] sm:text-xs">Profil</span>
-                        </a>
-                    </div>
-                </div>
-            </nav>
         </div>
     @endif
 
-    @livewireScripts
-    @stack('scripts')
     <script>
         document.addEventListener('alpine:init', () => {
             let audioCtx = null;
             Alpine.data('appShell', () => ({
+                sidebarOpen: !window.matchMedia('(max-width: 767px)').matches,
+                sidebarCollapsed: false,
+                isMobile: window.matchMedia('(max-width: 767px)').matches,
+                openGroups: [],
+                init() {
+                    this.openGroups = Array.from(document.querySelectorAll('[data-nav-group]'))
+                        .map(group => group.dataset.navGroup);
+                    this.syncActiveGroup();
+                    document.addEventListener('livewire:navigate', () => {
+                        window.kulkasSidebarNavScrollTop = document.querySelector('[data-sidebar-navigation]')?.scrollTop ?? 0;
+                    });
+                    document.addEventListener('livewire:navigated', () => {
+                        this.syncActiveGroup();
+                        requestAnimationFrame(() => {
+                            const navigation = document.querySelector('[data-sidebar-navigation]');
+                            if (navigation) navigation.scrollTop = window.kulkasSidebarNavScrollTop ?? 0;
+                        });
+                    });
+                    window.addEventListener('resize', () => {
+                        const isMobile = window.matchMedia('(max-width: 767px)').matches;
+                        if (isMobile !== this.isMobile) {
+                            this.sidebarOpen = !isMobile;
+                            this.sidebarCollapsed = false;
+                        }
+                        this.isMobile = isMobile;
+                    });
+                },
+                syncActiveGroup() {
+                    const activeGroup = document.querySelector('[data-active-nav-group]');
+                    if (activeGroup && !this.openGroups.includes(activeGroup.dataset.activeNavGroup)) {
+                        this.openGroups.push(activeGroup.dataset.activeNavGroup);
+                    }
+                },
+                toggleGroup(group) {
+                    this.openGroups = this.openGroups.includes(group)
+                        ? this.openGroups.filter(openGroup => openGroup !== group)
+                        : [...this.openGroups, group];
+                },
+                toggleSidebar() {
+                    if (this.isMobile) this.sidebarOpen = !this.sidebarOpen;
+                    else this.sidebarCollapsed = !this.sidebarCollapsed;
+                },
                 initAudio() { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === 'suspended') audioCtx.resume(); },
                 playClick() { try { this.initAudio(); const osc = audioCtx.createOscillator(); const gainNode = audioCtx.createGain(); osc.type = 'sine'; osc.frequency.setValueAtTime(800, audioCtx.currentTime); osc.frequency.exponentialRampToValueAtTime(300, audioCtx.currentTime + 0.05); gainNode.gain.setValueAtTime(0.08, audioCtx.currentTime); gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.05); osc.connect(gainNode); gainNode.connect(audioCtx.destination); osc.start(); osc.stop(audioCtx.currentTime + 0.05); } catch(e) {} }
             }));
         });
     </script>
+    @livewireScripts
+    @stack('scripts')
 </body>
 </html>

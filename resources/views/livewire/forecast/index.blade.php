@@ -146,25 +146,24 @@ new #[Layout('layouts.app')] class extends Component {
     <div class="relative overflow-hidden rounded-lg border border-[#dce1de]/80 bg-gradient-to-r from-[#f5f6f3] via-white to-[#f5f6f3] p-5 sm:p-6 shadow-none flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
             <div class="flex flex-wrap items-center gap-2">
-                <span class="inline-flex items-center px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider bg-[#e8efeb]/80 text-[#17343d] rounded-lg">Predictive Analytics</span>
-                <span class="inline-flex items-center px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider bg-[#e8efeb]/80 text-[#2f6b5c] rounded-lg">Ensemble + Safety Stock</span>
+                <span class="inline-flex items-center px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider bg-[#e8efeb]/80 text-[#17343d] rounded-lg">Rencana Belanja</span>
+                <span class="inline-flex items-center px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider bg-[#e8efeb]/80 text-[#2f6b5c] rounded-lg">Draft Purchase Request</span>
             </div>
             <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-[#172c35] mt-1 flex items-center gap-2">
                 <svg class="w-6 h-6 text-[#315b50] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 17l6-6 4 4 8-8M21 7v6h-6"/>
                 </svg>
-                Forecast Restock
+                Rencana Belanja &amp; Restock
             </h1>
             <p class="text-xs sm:text-sm font-medium text-[#52646a] mt-1 max-w-2xl">
-                Prakiraan permintaan harian dengan <span class="text-[#17343d] font-extrabold">Single Exponential Smoothing</span>,
-                lalu hitung <span class="text-[#2f6b5c] font-extrabold">reorder point</span> dan jumlah beli yang disarankan.
+                Hitung perkiraan jumlah barang yang perlu dibeli berdasarkan penjualan terakhir, lalu buat draft Purchase Request sekaligus.
             </p>
         </div>
 
         {{-- Kontrol Periode --}}
         <div class="flex flex-wrap items-center gap-2 shrink-0">
             <div class="bg-white border border-[#dce1de]/80 rounded-lg px-3 py-2.5 shadow-none">
-                <p class="text-[10px] uppercase font-extrabold text-[#71817f] tracking-wider">Proyeksi</p>
+                <p class="text-[10px] uppercase font-extrabold text-[#71817f] tracking-wider">Target Stok</p>
                 <div class="flex items-center gap-1.5 mt-0.5">
                     <input wire:model.live.debounce.500ms="horizonDays" type="number" min="1" max="365"
                            class="w-14 px-1 text-sm font-extrabold text-[#172c35] bg-[#f5f6f3] border border-[#dce1de] rounded-lg text-center focus:ring-2 focus:ring-[#527c70]/20 focus:border-[#527c70]" />

@@ -235,6 +235,22 @@ new #[Layout('layouts.app')] class extends Component {
         $this->resetPage();
     }
 
+    public function getStatusCountsProperty(): array
+    {
+        $counts = PurchaseRequest::selectRaw('status, COUNT(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status')
+            ->all();
+
+        return [
+            ''          => array_sum($counts),
+            'pending'   => (int) ($counts['pending'] ?? 0),
+            'approved'  => (int) ($counts['approved'] ?? 0),
+            'purchased' => (int) ($counts['purchased'] ?? 0),
+            'completed' => (int) ($counts['completed'] ?? 0),
+        ];
+    }
+
     private function resetRequestForm(): void
     {
         $this->reset(['editingId', 'product_id', 'location_id', 'supplier_id', 'requested_qty', 'request_notes']);
@@ -264,14 +280,33 @@ new #[Layout('layouts.app')] class extends Component {
         <div class="rounded-lg border border-[#b7d4ce] bg-[#e8efeb] p-3 text-sm font-semibold text-[#2f6b5c]">{{ session('success') }}</div>
     @endif
 
+    @php
+        $tabs = [
+            ''          => 'Semua',
+            'pending'   => 'Menunggu ACC',
+            'approved'  => 'Siap Dibeli',
+            'purchased' => 'Sudah Dibeli',
+            'completed' => 'Selesai',
+        ];
+        $tabCounts = $this->statusCounts;
+    @endphp
+
+    <div class="flex flex-wrap items-center gap-2 border-b border-[#dce1de] pb-2">
+        @foreach ($tabs as $val => $label)
+            @php $active = $statusFilter === $val; @endphp
+            <button type="button"
+                    wire:click="$set('statusFilter', '{{ $val }}')"
+                    class="inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors {{ $active ? 'bg-[#244e49] text-white' : 'bg-[#f5f6f3] text-[#52646a] hover:bg-[#e8efeb] hover:text-[#172c35]' }}">
+                <span>{{ $label }}</span>
+                <span class="rounded-full px-1.5 py-0.5 text-[10px] font-extrabold {{ $active ? 'bg-white/20 text-white' : 'bg-white text-[#64747a]' }}">
+                    {{ $tabCounts[$val] ?? 0 }}
+                </span>
+            </button>
+        @endforeach
+    </div>
+
     <div class="flex flex-col gap-3 sm:flex-row">
         <input wire:model.live.debounce.300ms="search" type="search" placeholder="Cari nomor tiket atau produk" class="min-w-0 flex-1 rounded-lg border-[#cbd3d0] text-sm" />
-        <select wire:model.live="statusFilter" class="rounded-lg border-[#cbd3d0] text-sm sm:w-52">
-            <option value="">Semua status</option>
-            @foreach (['pending', 'approved', 'rejected', 'purchased', 'completed'] as $status)
-                <option value="{{ $status }}">{{ ucfirst($status) }}</option>
-            @endforeach
-        </select>
     </div>
 
     <div class="overflow-x-auto rounded-lg border border-[#dce1de] bg-white shadow-none">

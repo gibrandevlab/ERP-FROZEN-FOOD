@@ -1,6 +1,8 @@
 <?php
 
 use App\Models\{User, TokenLimit, TokenUsage, Conversation};
+use App\Services\UsdIdrExchangeRate;
+use Illuminate\Support\Carbon;
 use Livewire\Attributes\{Computed, Layout};
 use Livewire\Volt\Component;
 use Livewire\WithPagination;
@@ -16,6 +18,13 @@ new #[Layout('layouts.app')] class extends Component {
             403,
             'Anda tidak memiliki akses ke halaman ini.'
         );
+
+        $now = now();
+        $this->monthFilter = $now->format('Y-m');
+        $this->dateFrom = $now->copy()->startOfMonth()->toDateString();
+        $this->dateTo = $now->toDateString();
+        $this->activePeriodStart = $now->copy()->startOfMonth()->toDateString();
+        $this->activePeriodEnd = $now->copy()->endOfMonth()->toDateString();
     }
 
     // ── State ─────────────────────────────────────────────────
@@ -23,6 +32,13 @@ new #[Layout('layouts.app')] class extends Component {
     public string $sortBy           = 'name';
     public string $sortDir          = 'asc';
     public string $filterStatus     = 'all'; // all | enabled | disabled | over_daily | over_monthly
+    public string $dateMode         = 'month';
+    public string $monthFilter      = '';
+    public string $dateFrom         = '';
+    public string $dateTo           = '';
+    public string $activePeriodStart = '';
+    public string $activePeriodEnd   = '';
+    public string $currency          = 'USD';
 
     // Modal Edit Limit
     public bool $showLimitModal     = false;
@@ -33,28 +49,78 @@ new #[Layout('layouts.app')] class extends Component {
     public string $monthlyLimit     = '0';
     public string $limitNotes       = '';
 
+    public function applyPeriodFilter(): void
+    {
+        $this->validate([
+            'dateMode' => ['required', 'in:month,range'],
+            'monthFilter' => ['required_if:dateMode,month', 'nullable', 'date_format:Y-m'],
+            'dateFrom' => ['required_if:dateMode,range', 'nullable', 'date_format:Y-m-d'],
+            'dateTo' => ['required_if:dateMode,range', 'nullable', 'date_format:Y-m-d', 'after_or_equal:dateFrom'],
+        ], [
+            'dateMode.in' => 'Pilih bulan atau rentang tanggal.',
+            'monthFilter.required_if' => 'Pilih bulan yang ingin ditampilkan.',
+            'monthFilter.date_format' => 'Format bulan tidak valid.',
+            'dateFrom.required_if' => 'Pilih tanggal awal periode.',
+            'dateFrom.date_format' => 'Format tanggal awal tidak valid.',
+            'dateTo.required_if' => 'Pilih tanggal akhir periode.',
+            'dateTo.date_format' => 'Format tanggal akhir tidak valid.',
+            'dateTo.after_or_equal' => 'Tanggal akhir harus sama dengan atau setelah tanggal awal.',
+        ]);
+
+        if ($this->dateMode === 'month') {
+            $periodStart = Carbon::parse($this->monthFilter)->startOfMonth();
+            $periodEnd = $periodStart->copy()->endOfMonth();
+        } else {
+            $periodStart = Carbon::parse($this->dateFrom)->startOfDay();
+            $periodEnd = Carbon::parse($this->dateTo)->endOfDay();
+        }
+
+        $this->activePeriodStart = $periodStart->toDateString();
+        $this->activePeriodEnd = $periodEnd->toDateString();
+        unset($this->globalStats);
+    }
+
+    public function toggleCurrency(): void
+    {
+        $this->currency = $this->currency === 'USD' ? 'IDR' : 'USD';
+        unset($this->usdIdrRate);
+    }
+
+    #[Computed]
+    public function usdIdrRate(): array
+    {
+        if ($this->currency !== 'IDR') {
+            return ['rate' => null, 'date' => null];
+        }
+
+        return app(UsdIdrExchangeRate::class)->latest();
+    }
+
     // ── Computed: ringkasan global ────────────────────────────
     #[Computed]
     public function globalStats(): array
     {
         $today = now()->toDateString();
-        $month = now()->format('Y-m');
+        $periodStart = Carbon::parse($this->activePeriodStart)->startOfDay();
+        $periodEnd = Carbon::parse($this->activePeriodEnd)->endOfDay();
 
-        $totalTokensToday    = TokenUsage::whereDate('created_at', $today)->sum('total_tokens');
-        $totalTokensMonth    = TokenUsage::whereYear('created_at', now()->year)->whereMonth('created_at', now()->month)->sum('total_tokens');
-        $totalCacheHit       = TokenUsage::whereYear('created_at', now()->year)->whereMonth('created_at', now()->month)->sum('cache_hit_tokens');
-        $totalPrompt         = TokenUsage::whereYear('created_at', now()->year)->whereMonth('created_at', now()->month)->sum('prompt_tokens');
-        $totalCompletion     = TokenUsage::whereYear('created_at', now()->year)->whereMonth('created_at', now()->month)->sum('completion_tokens');
-        $hitRatio            = $totalPrompt > 0 ? round($totalCacheHit / $totalPrompt * 100, 1) : 0;
-        $costMonth           = (($totalPrompt - $totalCacheHit) * 0.14 + $totalCacheHit * 0.014 + $totalCompletion * 0.28) / 1_000_000;
-        $savedMonth          = ($totalCacheHit * 0.126) / 1_000_000;
-        $activeUsers         = Conversation::distinct('user_id')->whereDate('updated_at', $today)->count('user_id');
-        $disabledCount       = TokenLimit::where('is_enabled', false)->count();
+        $totalTokensToday = TokenUsage::whereDate('created_at', $today)->sum('total_tokens');
+        $periodQuery = TokenUsage::whereBetween('created_at', [$periodStart, $periodEnd]);
+        $totalTokensPeriod = (clone $periodQuery)->sum('total_tokens');
+        $totalCacheHit = (clone $periodQuery)->sum('cache_hit_tokens');
+        $totalPrompt = (clone $periodQuery)->sum('prompt_tokens');
+        $totalCompletion = (clone $periodQuery)->sum('completion_tokens');
+        $hitRatio = $totalPrompt > 0 ? round($totalCacheHit / $totalPrompt * 100, 1) : 0;
+        $costPeriod = (($totalPrompt - $totalCacheHit) * 0.14 + $totalCacheHit * 0.014 + $totalCompletion * 0.28) / 1_000_000;
+        $savedPeriod = ($totalCacheHit * 0.126) / 1_000_000;
+        $activeUsers = Conversation::distinct('user_id')->whereDate('updated_at', $today)->count('user_id');
+        $disabledCount = TokenLimit::where('is_enabled', false)->count();
+        $periodLabel = $periodStart->format('d/m/Y').' – '.$periodEnd->format('d/m/Y');
 
         return compact(
-            'totalTokensToday', 'totalTokensMonth', 'totalCacheHit',
+            'totalTokensToday', 'totalTokensPeriod', 'totalCacheHit',
             'totalPrompt', 'totalCompletion', 'hitRatio',
-            'costMonth', 'savedMonth', 'activeUsers', 'disabledCount'
+            'costPeriod', 'savedPeriod', 'activeUsers', 'disabledCount', 'periodLabel'
         );
     }
 
@@ -213,8 +279,55 @@ new #[Layout('layouts.app')] class extends Component {
 
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
 
+        <section class="bg-white rounded-lg border border-[#dce1de] p-4 sm:p-5 space-y-3" aria-label="Filter periode penggunaan token">
+            <div class="flex flex-col lg:flex-row lg:items-end gap-3">
+                <div class="w-full lg:w-44">
+                    <label for="date-mode" class="block text-[10px] font-bold text-[#64747a] uppercase tracking-wider mb-1.5">Tampilkan berdasarkan</label>
+                    <select id="date-mode" wire:model.live="dateMode"
+                            class="w-full px-3 py-2.5 rounded-lg border border-[#cbd3d0] text-sm text-[#344950] focus:outline-none focus:ring-2 focus:ring-[#527c70]/30 focus:border-[#527c70] bg-white">
+                        <option value="month">Bulan</option>
+                        <option value="range">Rentang tanggal</option>
+                    </select>
+                </div>
+
+                @if($dateMode === 'month')
+                    <div class="w-full sm:w-56">
+                        <label for="month-filter" class="block text-[10px] font-bold text-[#64747a] uppercase tracking-wider mb-1.5">Pilih bulan</label>
+                        <input id="month-filter" type="month" wire:model="monthFilter"
+                               class="w-full px-3 py-2.5 rounded-lg border border-[#cbd3d0] text-sm text-[#344950] focus:outline-none focus:ring-2 focus:ring-[#527c70]/30 focus:border-[#527c70] bg-white">
+                        @error('monthFilter') <p class="mt-1 text-xs text-[#9c5252]" role="alert">{{ $message }}</p> @enderror
+                    </div>
+                @else
+                    <div class="w-full sm:w-52">
+                        <label for="date-from" class="block text-[10px] font-bold text-[#64747a] uppercase tracking-wider mb-1.5">Dari tanggal</label>
+                        <input id="date-from" type="date" wire:model="dateFrom"
+                               class="w-full px-3 py-2.5 rounded-lg border border-[#cbd3d0] text-sm text-[#344950] focus:outline-none focus:ring-2 focus:ring-[#527c70]/30 focus:border-[#527c70] bg-white">
+                        @error('dateFrom') <p class="mt-1 text-xs text-[#9c5252]" role="alert">{{ $message }}</p> @enderror
+                    </div>
+                    <div class="w-full sm:w-52">
+                        <label for="date-to" class="block text-[10px] font-bold text-[#64747a] uppercase tracking-wider mb-1.5">Sampai tanggal</label>
+                        <input id="date-to" type="date" wire:model="dateTo"
+                               class="w-full px-3 py-2.5 rounded-lg border border-[#cbd3d0] text-sm text-[#344950] focus:outline-none focus:ring-2 focus:ring-[#527c70]/30 focus:border-[#527c70] bg-white">
+                        @error('dateTo') <p class="mt-1 text-xs text-[#9c5252]" role="alert">{{ $message }}</p> @enderror
+                    </div>
+                @endif
+
+                <button type="button" wire:click="applyPeriodFilter" wire:loading.attr="disabled" wire:target="applyPeriodFilter"
+                        class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#315b50] hover:bg-[#284b42] disabled:opacity-60 text-white text-sm font-semibold transition-colors">
+                    <span wire:loading.remove wire:target="applyPeriodFilter">Terapkan filter</span>
+                    <span wire:loading wire:target="applyPeriodFilter">Memuat...</span>
+                </button>
+            </div>
+            <p class="text-xs text-[#71817f]">
+                Ringkasan token dan estimasi biaya mengikuti periode yang diterapkan. Tabel kuota tetap menunjukkan pemakaian hari ini dan bulan berjalan.
+            </p>
+        </section>
+
         {{-- ── Global Stats Cards ───────────────────────────── --}}
-        @php $gs = $this->globalStats; @endphp
+        @php
+            $gs = $this->globalStats;
+            $currencyRate = $currency === 'IDR' ? $this->usdIdrRate : ['rate' => null, 'date' => null];
+        @endphp
         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
 
             {{-- Token Hari Ini --}}
@@ -224,25 +337,57 @@ new #[Layout('layouts.app')] class extends Component {
                 <p class="text-[10px] text-[#71817f]">Seluruh pengguna aktif</p>
             </div>
 
-            {{-- Token Bulan Ini --}}
+            {{-- Token Periode --}}
             <div class="col-span-1 bg-white rounded-lg border border-[#dce1de] p-4 shadow-none space-y-1">
-                <p class="text-[10px] font-bold text-[#64747a] uppercase tracking-wider">Token Bulan Ini</p>
-                <p class="text-2xl font-extrabold text-[#172c35]">{{ number_format($gs['totalTokensMonth']) }}</p>
-                <p class="text-[10px] text-[#71817f]">{{ now()->format('F Y') }}</p>
+                <p class="text-[10px] font-bold text-[#64747a] uppercase tracking-wider">Token Periode</p>
+                <p class="text-2xl font-extrabold text-[#172c35]">{{ number_format($gs['totalTokensPeriod']) }}</p>
+                <p class="text-[10px] text-[#71817f]">{{ $gs['periodLabel'] }}</p>
             </div>
 
             {{-- Cache Hit Ratio --}}
             <div class="col-span-1 bg-white rounded-lg border border-{{ $gs['hitRatio'] >= 50 ? 'emerald' : ($gs['hitRatio'] >= 25 ? 'amber' : 'red') }}-200 p-4 shadow-none space-y-1">
                 <p class="text-[10px] font-bold text-[#64747a] uppercase tracking-wider">Cache Hit</p>
                 <p class="text-2xl font-extrabold text-{{ $gs['hitRatio'] >= 50 ? 'emerald' : ($gs['hitRatio'] >= 25 ? 'amber' : 'red') }}-600">{{ $gs['hitRatio'] }}%</p>
-                <p class="text-[10px] text-[#71817f]">Hemat: <span class="font-bold text-[#2f6b5c]">${{ number_format($gs['savedMonth'], 4) }}</span></p>
+                <p class="text-[10px] text-[#71817f]">Hemat:
+                    <span class="font-bold text-[#2f6b5c]">
+                        @if($currency === 'USD')
+                            ${{ number_format($gs['savedPeriod'], 4) }}
+                        @elseif($currencyRate['rate'] !== null)
+                            Rp {{ number_format($gs['savedPeriod'] * $currencyRate['rate'], 0, ',', '.') }}
+                        @else
+                            Tidak tersedia
+                        @endif
+                    </span>
+                </p>
             </div>
 
             {{-- Estimasi Biaya --}}
             <div class="col-span-1 bg-white rounded-lg border border-[#dce1de] p-4 shadow-none space-y-1">
-                <p class="text-[10px] font-bold text-[#64747a] uppercase tracking-wider">Est. Biaya</p>
-                <p class="text-2xl font-extrabold text-[#172c35]">${{ number_format($gs['costMonth'], 4) }}</p>
-                <p class="text-[10px] text-[#71817f]">Bulan ini (USD)</p>
+                <div class="flex items-center justify-between gap-2">
+                    <p class="text-[10px] font-bold text-[#64747a] uppercase tracking-wider">Est. Biaya</p>
+                    <button type="button" wire:click="toggleCurrency" wire:loading.attr="disabled" wire:target="toggleCurrency"
+                            aria-label="Tukar mata uang USD dan IDR" title="Tukar ke {{ $currency === 'USD' ? 'IDR' : 'USD' }}"
+                            class="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[#eef2ee] hover:bg-[#e1e9e3] disabled:opacity-60 text-[#315b50] text-[10px] font-bold transition-colors">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h11l-3-3m3 3-3 3M17 17H6l3 3m-3-3 3-3"/></svg>
+                        <span>{{ $currency === 'USD' ? 'IDR' : 'USD' }}</span>
+                    </button>
+                </div>
+                <p class="text-xl sm:text-2xl font-extrabold text-[#172c35]">
+                    @if($currency === 'USD')
+                        ${{ number_format($gs['costPeriod'], 4) }}
+                    @elseif($currencyRate['rate'] !== null)
+                        Rp {{ number_format($gs['costPeriod'] * $currencyRate['rate'], 0, ',', '.') }}
+                    @else
+                        Tidak tersedia
+                    @endif
+                </p>
+                @if($currency === 'USD')
+                    <p class="text-[10px] text-[#71817f]">USD · {{ $gs['periodLabel'] }}</p>
+                @elseif($currencyRate['rate'] !== null)
+                    <p class="text-[10px] text-[#71817f]">Kurs referensi: 1 USD = Rp {{ number_format($currencyRate['rate'], 0, ',', '.') }} · {{ $currencyRate['date'] }}</p>
+                @else
+                    <p class="text-[10px] text-[#9c5252]" role="status">Kurs IDR belum tersedia. Coba lagi nanti.</p>
+                @endif
             </div>
 
             {{-- User Aktif & Diblokir --}}

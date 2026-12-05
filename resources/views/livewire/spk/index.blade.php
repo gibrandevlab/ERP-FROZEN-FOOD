@@ -42,15 +42,22 @@ new #[Layout('layouts.app')] class extends Component {
             </div>
             <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-[#172c35] mt-1 flex items-center gap-2">
                 <svg class="w-6 h-6 text-[#315b50] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 01-2 2h-1a2 2 0 01-2-2v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
-                SPK Prioritas Restock
+                Prioritas Restock Produk
             </h1>
             <p class="text-xs sm:text-sm font-medium text-[#52646a] mt-0.5 max-w-xl">
-                Analisis peramalan stok menggunakan bobot kriteria <span class="text-[#17343d] font-extrabold">Entropy</span> dan perankingan alternatif <span class="text-[#17343d] font-extrabold">Simple Additive Weighting (SAW)</span>.
+                Urutan produk yang paling mendesak untuk segera di-restock berdasarkan sisa stok dan kecepatan penjualan.
             </p>
         </div>
 
-        {{-- Control Target Hari --}}
-        <div class="flex items-center bg-white border border-[#dce1de]/80 rounded-lg p-3 shadow-none shrink-0 self-start sm:self-auto">
+        <div class="flex flex-wrap items-center gap-3 shrink-0 self-start sm:self-auto">
+            <a href="/forecast" wire:navigate
+               class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg bg-[#315b50] hover:bg-[#274a41] text-white text-xs font-bold transition-colors">
+                <span>Buat Rencana Belanja</span>
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+            </a>
+
+            {{-- Control Target Hari --}}
+            <div class="flex items-center bg-white border border-[#dce1de]/80 rounded-lg p-3 shadow-none">
             <div class="mr-3">
                 <p class="text-[10px] uppercase font-extrabold text-[#71817f] tracking-wider">Target Proyeksi</p>
                 <p class="text-xs font-bold text-[#344950]">Restock Barang</p>
@@ -60,6 +67,7 @@ new #[Layout('layouts.app')] class extends Component {
                        class="w-12 px-1 text-xs sm:text-sm font-extrabold text-[#172c35] bg-transparent border-none outline-none focus:ring-0 text-center" />
                 <span class="text-xs font-bold text-[#315b50] ml-1">hari</span>
             </div>
+        </div>
         </div>
     </div>
 

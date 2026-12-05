@@ -2,13 +2,16 @@
 
 use App\Models\ChatMessage;
 use App\Models\Conversation;
+use App\Jobs\GenerateChatResponse;
 use App\Services\DeepSeekService;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Url;
 use Livewire\Volt\Component;
 
 new #[Layout('layouts.app')] class extends Component {
+    #[Url(as: 'conversation_id')]
     public ?string $activeConversationId = null;
     public string $messageInput = '';
     public bool $sidebarOpen = true;
@@ -159,9 +162,9 @@ new #[Layout('layouts.app')] class extends Component {
     /**
      * Mengirim pesan baru ke sesi percakapan dengan Real-time Streaming (wire:stream).
      */
-    public function sendMessage(): void
+    public function sendMessage(?string $submittedMessage = null): void
     {
-        $userText = trim($this->messageInput);
+        $userText = trim($submittedMessage ?? $this->messageInput);
         if (empty($userText)) {
             return;
         }
@@ -170,6 +173,11 @@ new #[Layout('layouts.app')] class extends Component {
         $user = auth()->user();
         if (! $user->canUseChatAI()) {
             $this->dispatch('notify', type: 'error', message: $user->chatQuotaErrorMessage() ?: 'Kuota token AI Anda telah habis.');
+            return;
+        }
+
+        if ($this->hasPendingAssistantMessages) {
+            $this->dispatch('notify', type: 'error', message: 'Tunggu sampai AI menyelesaikan jawaban sebelumnya.');
             return;
         }
 
@@ -198,30 +206,51 @@ new #[Layout('layouts.app')] class extends Component {
         $this->messageInput = '';
         $this->dispatch('scroll-to-bottom');
 
-        // 3. Buat placeholder pesan Assistant untuk Real-time Streaming
+        // 3. Simpan placeholder supaya jawaban bisa dipulihkan setelah refresh.
         $assistantMsg = ChatMessage::create([
             'conversation_id' => $conversation->id,
             'role'            => 'assistant',
             'content'         => '',
+            'generation_status' => 'pending',
         ]);
 
-        $this->streamingMessageId = $assistantMsg->id;
-        $streamTarget = 'stream-msg-' . $assistantMsg->id;
+        try {
+            GenerateChatResponse::dispatch($conversation->id, $assistantMsg->id);
+        } catch (\Throwable $exception) {
+            $assistantMsg->update([
+                'content' => 'Jawaban belum dapat diproses karena antrean AI tidak tersedia. Coba lagi beberapa saat.',
+                'generation_status' => 'failed',
+            ]);
 
-        // 4. Panggil DeepSeek Streaming API (Server-Sent Events)
-        $fullReply = DeepSeekService::chatStream($conversation->id, function (string $chunk) use ($streamTarget) {
-            $this->stream(to: $streamTarget, content: $chunk, replace: false);
-            $this->dispatch('scroll-to-bottom');
-        }, $assistantMsg->id);
+            report($exception);
+            $this->dispatch('notify', type: 'error', message: 'Antrean AI tidak tersedia. Pesan Anda tersimpan, silakan coba lagi.');
+        }
 
-        // 5. Simpan isi lengkap pesan Assistant ke database
-        $assistantMsg->update([
-            'content' => $fullReply,
-        ]);
-
-        $this->streamingMessageId = null;
-        $conversation->touch();
+        unset($this->hasPendingAssistantMessages);
         $this->dispatch('scroll-to-bottom');
+    }
+
+    #[Computed]
+    public function hasPendingAssistantMessages(): bool
+    {
+        return $this->activeConversationId !== null
+            && ChatMessage::query()
+                ->where('conversation_id', $this->activeConversationId)
+                ->where('role', 'assistant')
+                ->whereIn('generation_status', ['pending', 'processing'])
+                ->exists();
+    }
+
+    #[Computed]
+    public function chatAvailability(): array
+    {
+        $user = auth()->user();
+        $allowed = $user->canUseChatAI();
+
+        return [
+            'allowed' => $allowed,
+            'message' => $allowed ? '' : ($user->chatQuotaErrorMessage() ?: 'Akses chat AI Anda tidak tersedia.'),
+        ];
     }
 
     /**
@@ -318,6 +347,7 @@ new #[Layout('layouts.app')] class extends Component {
 
 <div class="h-full w-full flex overflow-hidden bg-[#f5f6f3] relative" x-data="{
     sidebarOpen: @entangle('sidebarOpen'),
+    pendingUserMessage: '',
     isMobile: window.innerWidth < 768,
     init() {
         window.addEventListener('resize', () => {
@@ -339,7 +369,7 @@ new #[Layout('layouts.app')] class extends Component {
             }
         });
     }
-}" @scroll-to-bottom.window="scrollToBottom()">
+}" @scroll-to-bottom.window="scrollToBottom()" @chat-pending-message="pendingUserMessage = $event.detail.message">
 
     {{-- MOBILE BACKDROP OVERLAY --}}
     <div
@@ -651,8 +681,8 @@ new #[Layout('layouts.app')] class extends Component {
         </header>
 
         {{-- Message View Area --}}
-        <div id="chat-messages-container" class="flex-1 overflow-y-auto px-4 sm:px-6 py-6 scroll-smooth">
-            <div class="max-w-3xl lg:max-w-4xl mx-auto w-full space-y-6">
+        <div id="chat-messages-container" class="flex-1 overflow-y-auto px-4 sm:px-6 py-6 scroll-smooth" @if($this->hasPendingAssistantMessages) wire:poll.3s @endif>
+            <div class="max-w-3xl lg:max-w-4xl w-full space-y-6">
                 @php $activeConv = $this->activeConversation; @endphp
 
                 @if(! $activeConv || $activeConv->messages->isEmpty())
@@ -787,22 +817,23 @@ new #[Layout('layouts.app')] class extends Component {
                         @else
                             {{-- Pesan Biasa (User / Final Assistant) --}}
                             @php $msg = $group['message']; @endphp
-                            <div wire:key="msg-{{ $msg->id }}" class="flex {{ $msg->isUser() ? 'justify-end' : 'justify-start' }} gap-3 w-full">
-
-                                @if(! $msg->isUser())
-                                    <div class="w-8 h-8 rounded-lg bg-gradient-to-tr from-[#244e49] to-[#244e49] text-white flex items-center justify-center shrink-0 shadow-none font-extrabold text-xs mt-0.5">
-                                        AI
-                                    </div>
-                                @endif
+                            <div wire:key="msg-{{ $msg->id }}" @if($msg->isUser()) x-show="pendingUserMessage !== @js($msg->content)" @endif class="flex {{ $msg->isUser() ? 'justify-end' : 'justify-start' }} gap-3 w-full">
 
                                 <div class="space-y-1 {{ $msg->isUser() ? 'max-w-[85%] sm:max-w-[75%]' : 'flex-1 max-w-[95%] sm:max-w-[88%]' }}">
-                                    <div class="rounded-lg px-4 py-3 sm:px-5 sm:py-3.5 text-xs sm:text-sm leading-relaxed shadow-none {{ $msg->isUser() ? 'bg-gradient-to-r from-[#244e49] to-[#244e49] text-white rounded-tr-sm' : 'bg-[#eef2ee]/90 text-[#344950] border border-[#dce1de]/70 rounded-tl-sm' }}">
+                                    <div class="rounded-lg px-4 py-3 sm:px-5 sm:py-3.5 text-left text-xs sm:text-sm leading-relaxed shadow-none {{ $msg->isUser() ? 'bg-gradient-to-r from-[#244e49] to-[#244e49] text-white rounded-tr-sm' : 'bg-[#eef2ee]/90 text-[#344950] border border-[#dce1de]/70 rounded-tl-sm' }}">
                                         @if($msg->isUser())
-                                            <div class="text-white whitespace-pre-wrap font-sans text-xs sm:text-sm">
+                                            <div class="text-left text-white whitespace-pre-wrap font-sans text-xs sm:text-sm">
                                                 {{ $msg->content }}
                                             </div>
                                         @else
-                                            @if($streamingMessageId === $msg->id)
+                                            @if(in_array($msg->generation_status, ['pending', 'processing'], true))
+                                                <div class="flex items-center gap-2 text-[#64747a]" role="status" aria-live="polite">
+                                                    <span class="w-2 h-2 rounded-full bg-[#244e49] animate-bounce"></span>
+                                                    <span class="w-2 h-2 rounded-full bg-[#244e49] animate-bounce [animation-delay:0.2s]"></span>
+                                                    <span class="w-2 h-2 rounded-full bg-[#244e49] animate-bounce [animation-delay:0.4s]"></span>
+                                                    <span class="text-xs font-semibold">{{ $msg->generation_status === 'pending' ? 'Menunggu antrean AI...' : 'AI sedang menyusun jawaban...' }}</span>
+                                                </div>
+                                            @elseif($streamingMessageId === $msg->id)
                                                 {{-- Saat streaming aktif: gunakan marked.js + MutationObserver untuk live render chunk demi chunk --}}
                                                 <div
                                                     x-data="{
@@ -881,11 +912,21 @@ new #[Layout('layouts.app')] class extends Component {
                     @endforeach
                 @endif
 
+                <template x-if="pendingUserMessage">
+                    <div class="flex justify-end gap-3 w-full">
+                        <div class="max-w-[85%] sm:max-w-[75%] space-y-1">
+                            <div class="rounded-lg rounded-tr-sm bg-[#244e49] px-4 py-3 text-left text-xs text-white leading-relaxed">
+                                <span class="whitespace-pre-wrap" x-text="pendingUserMessage"></span>
+                            </div>
+                        </div>
+                        <div class="w-8 h-8 rounded-lg bg-[#1d3d45] text-white flex items-center justify-center shrink-0 font-bold text-xs uppercase mt-0.5">
+                            {{ substr(auth()->user()->name ?? 'U', 0, 1) }}
+                        </div>
+                    </div>
+                </template>
+
                 {{-- Indikator AI Sedang Menyiapkan Respons --}}
                 <div wire:loading wire:target="sendMessage, sendSuggestedPrompt" class="flex justify-start gap-3 w-full" x-show="!$wire.streamingMessageId">
-                    <div class="w-8 h-8 rounded-lg bg-gradient-to-tr from-[#244e49] to-[#244e49] text-white flex items-center justify-center shrink-0 shadow-none font-extrabold text-xs animate-pulse">
-                        AI
-                    </div>
                     <div class="rounded-lg rounded-tl-sm px-5 py-3.5 bg-[#eef2ee] border border-[#dce1de]/70 flex items-center gap-2 shadow-none">
                         <span class="w-2 h-2 rounded-full bg-[#244e49] animate-bounce"></span>
                         <span class="w-2 h-2 rounded-full bg-[#244e49] animate-bounce [animation-delay:0.2s]"></span>
@@ -899,17 +940,40 @@ new #[Layout('layouts.app')] class extends Component {
         {{-- Chat Input Bar (Sticky at Bottom) --}}
         <div class="p-3 sm:p-4 border-t border-[#dce1de]/80 bg-white/95 backdrop-blur shrink-0">
             <div class="max-w-3xl lg:max-w-4xl mx-auto w-full">
+                @php($chatAvailability = $this->chatAvailability)
+                @if(! $chatAvailability['allowed'])
+                    <p class="mb-2 rounded-lg border border-[#e5c7c1] bg-[#fbf1ef] px-3 py-2 text-xs text-[#8c4942]" role="status">
+                        {{ $chatAvailability['message'] }}
+                    </p>
+                @endif
                 <form
-                    wire:submit.prevent="sendMessage"
+                    @submit.prevent="submitMessage()"
                     class="relative flex items-end gap-2 bg-[#f5f6f3] border border-[#cbd3d0]/80 rounded-lg p-1.5 focus-within:border-[#527c70] focus-within:ring-2 focus-within:ring-[#527c70]/20 transition-all shadow-none"
                     x-data="{
+                        sending: false,
                         init() {
                             this.$nextTick(() => this.$refs.input?.focus());
+                        },
+                        async submitMessage() {
+                            const text = this.$refs.input.value.trim();
+                            if (!text || this.sending) return;
+
+                            this.sending = true;
+                            this.$dispatch('chat-pending-message', { message: text });
+                            this.$refs.input.value = '';
+                            this.$nextTick(() => this.$dispatch('scroll-to-bottom'));
+
+                            try {
+                                await this.$wire.sendMessage(text);
+                            } finally {
+                                this.$dispatch('chat-pending-message', { message: '' });
+                                this.sending = false;
+                            }
                         },
                         handleKeydown(e) {
                             if (e.key === 'Enter' && !e.shiftKey) {
                                 e.preventDefault();
-                                $wire.sendMessage();
+                                this.submitMessage();
                             }
                         }
                     }"
@@ -919,16 +983,16 @@ new #[Layout('layouts.app')] class extends Component {
                         x-ref="input"
                         wire:model="messageInput"
                         @keydown="handleKeydown($event)"
-                        :disabled="$wire.streamingMessageId !== null"
+                        :disabled="sending || $wire.streamingMessageId !== null || @js(! $chatAvailability['allowed'] || $this->hasPendingAssistantMessages)"
                         rows="1"
-                        placeholder="Tulis pesan atau pertanyaan Anda di sini... (Enter untuk kirim, Shift+Enter untuk baris baru)"
+                        placeholder="{{ ! $chatAvailability['allowed'] ? $chatAvailability['message'] : ($this->hasPendingAssistantMessages ? 'AI sedang memproses jawaban...' : 'Tulis pesan atau pertanyaan Anda di sini... (Enter untuk kirim, Shift+Enter untuk baris baru)') }}"
                         class="w-full resize-none border-0 bg-transparent px-3 py-2 text-xs sm:text-sm text-[#344950] placeholder-[#9aa6a3] focus:outline-none focus:ring-0 max-h-32 min-h-[40px] disabled:opacity-60"
                     ></textarea>
 
                     <button
                         type="submit"
                         wire:loading.attr="disabled"
-                        :disabled="$wire.streamingMessageId !== null"
+                        :disabled="sending || $wire.streamingMessageId !== null || @js(! $chatAvailability['allowed'] || $this->hasPendingAssistantMessages)"
                         class="btn-sound h-10 w-10 sm:h-11 sm:w-11 rounded-lg bg-gradient-to-r from-[#244e49] to-[#244e49] hover:from-[#17343d] hover:to-[#17343d] text-white flex items-center justify-center shrink-0 shadow-none  transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                         title="Kirim Pesan"
                     >
@@ -987,7 +1051,7 @@ new #[Layout('layouts.app')] class extends Component {
                         <span class="p-2 rounded-lg bg-[#315b50]/20 text-[#527c70] font-mono text-xs font-bold">{ }</span>
                         <div>
                             <h4 class="text-sm font-extrabold text-white">DeepSeek API Payload Builder</h4>
-                            <p class="text-[11px] text-[#71817f]">Sliding Window Memory & Context Caching Structure (>1024 Token System Prompt)</p>
+                            <p class="text-[11px] text-[#71817f]">Sliding window memory dengan prompt sistem ringkas dan konteks bisnis KULKAS.</p>
                         </div>
                     </div>
                     <button

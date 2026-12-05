@@ -366,8 +366,17 @@ class SpkService
             ];
         }
 
-        // Urutkan skor tertinggi → terendah
-        usort($results, fn ($a, $b) => $b['score'] <=> $a['score']);
+        // Urutkan berdasarkan urgensi priority (kritis -> perhatian -> aman), lalu skor tertinggi
+        $priorityOrder = ['kritis' => 0, 'perhatian' => 1, 'aman' => 2];
+        usort($results, function ($a, $b) use ($priorityOrder) {
+            $pa = $priorityOrder[$a['priority'] ?? 'aman'] ?? 9;
+            $pb = $priorityOrder[$b['priority'] ?? 'aman'] ?? 9;
+            if ($pa !== $pb) {
+                return $pa <=> $pb;
+            }
+
+            return $b['score'] <=> $a['score'];
+        });
 
         // Tambahkan nomor ranking
         foreach ($results as $i => &$r) {

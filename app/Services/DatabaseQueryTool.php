@@ -63,13 +63,13 @@ class DatabaseQueryTool
             'type' => 'function',
             'function' => [
                 'name' => 'query_database',
-                'description' => 'Menjalankan query SQL SELECT READ-ONLY ke database ERP Frozen Food. HANYA SELECT diperbolehkan. Untuk stok saat ini gunakan stocks. Transaksi stok baru memakai ledger_items (join ke ledgers); transaksi lama/Purchase Request dapat memakai kolom legacy di ledgers. Hindari penghitungan ganda, filter ledgers.deleted_at IS NULL, dan jangan menjumlahkan ledgers.amount setelah join ke baris detail. ATURAN EFISIENSI TOKEN: (1) Wajib sebutkan hanya kolom yang dibutuhkan, DILARANG SELECT *. (2) Wajib gunakan fungsi agregasi (COUNT, SUM, AVG, MIN, MAX, GROUP BY) untuk ringkasan/total/omzet alih-alih menarik banyak baris mentah. (3) Batasi hasil dengan LIMIT 10-20.',
+                'description' => 'Jalankan SELECT read-only pada ERP. Gunakan stocks untuk stok saat ini; ledger_items untuk transaksi detail dan kolom legacy ledgers hanya untuk data lama. Filter ledgers.deleted_at IS NULL, hindari hitung ganda, dan jangan SUM ledgers.amount setelah join ledger_items. Pilih kolom seperlunya, gunakan agregasi untuk ringkasan, dan batasi hasil.',
                 'parameters' => [
                     'type' => 'object',
                     'properties' => [
                         'sql' => [
                             'type' => 'string',
-                            'description' => 'Query SQL SELECT yang ringkas dan hemat token. Contoh omzet header: SELECT COUNT(*) as total_transaksi, SUM(amount) as total_omzet FROM ledgers WHERE type = "income" AND deleted_at IS NULL. Contoh stok per lokasi: SELECT p.name, l.name as lokasi, s.quantity FROM stocks s JOIN products p ON p.id = s.product_id JOIN locations l ON l.id = s.location_id ORDER BY s.quantity ASC LIMIT 15. Contoh penjualan detail per lokasi: SELECT li.product_name, li.location_name, SUM(li.quantity) as terjual FROM ledger_items li JOIN ledgers g ON g.id = li.ledger_id WHERE g.type = "income" AND g.deleted_at IS NULL GROUP BY li.product_name, li.location_name LIMIT 15',
+                            'description' => 'SQL SELECT ringkas; gunakan tanggal transaksi ledgers.date, type income/expense, dan LIMIT 10-20 untuk daftar. Jangan gunakan SELECT *.',
                         ],
                         'description' => [
                             'type' => 'string',
