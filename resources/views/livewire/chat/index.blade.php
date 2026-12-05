@@ -682,7 +682,7 @@ new #[Layout('layouts.app')] class extends Component {
 
         {{-- Message View Area --}}
         <div id="chat-messages-container" class="flex-1 overflow-y-auto px-4 sm:px-6 py-6 scroll-smooth" @if($this->hasPendingAssistantMessages) wire:poll.3s @endif>
-            <div class="max-w-3xl lg:max-w-4xl w-full space-y-6">
+            <div class="mx-auto w-full max-w-[88rem] space-y-5 sm:space-y-6">
                 @php $activeConv = $this->activeConversation; @endphp
 
                 @if(! $activeConv || $activeConv->messages->isEmpty())
@@ -819,10 +819,10 @@ new #[Layout('layouts.app')] class extends Component {
                             @php $msg = $group['message']; @endphp
                             <div wire:key="msg-{{ $msg->id }}" @if($msg->isUser()) x-show="pendingUserMessage !== @js($msg->content)" @endif class="flex {{ $msg->isUser() ? 'justify-end' : 'justify-start' }} gap-3 w-full">
 
-                                <div class="space-y-1 {{ $msg->isUser() ? 'max-w-[85%] sm:max-w-[75%]' : 'flex-1 max-w-[95%] sm:max-w-[88%]' }}">
-                                    <div class="rounded-lg px-4 py-3 sm:px-5 sm:py-3.5 text-left text-xs sm:text-sm leading-relaxed shadow-none {{ $msg->isUser() ? 'bg-gradient-to-r from-[#244e49] to-[#244e49] text-white rounded-tr-sm' : 'bg-[#eef2ee]/90 text-[#344950] border border-[#dce1de]/70 rounded-tl-sm' }}">
+                                <div class="min-w-0 w-fit space-y-1 {{ $msg->isUser() ? 'max-w-[88%] sm:max-w-[68%]' : 'max-w-[92%] sm:max-w-[82%]' }}">
+                                    <div class="break-words rounded-2xl px-4 py-3 sm:px-5 sm:py-3.5 text-left text-xs sm:text-sm leading-relaxed shadow-none {{ $msg->isUser() ? 'bg-gradient-to-r from-[#244e49] to-[#244e49] text-white rounded-tr-sm' : 'bg-[#eef2ee]/90 text-[#344950] border border-[#dce1de]/70 rounded-tl-sm' }}">
                                         @if($msg->isUser())
-                                            <div class="text-left text-white whitespace-pre-wrap font-sans text-xs sm:text-sm">
+                                            <div class="break-words text-left text-white whitespace-pre-wrap font-sans text-xs sm:text-sm">
                                                 {{ $msg->content }}
                                             </div>
                                         @else
@@ -865,12 +865,12 @@ new #[Layout('layouts.app')] class extends Component {
                                                     {{-- Elemen tersembunyi penerima stream chunks dari Livewire wire:stream --}}
                                                     <span x-ref="rawStream" class="hidden" wire:stream="stream-msg-{{ $msg->id }}">{{ $msg->content }}</span>
                                                     {{-- Output render Markdown dinamis --}}
-                                                    <div x-ref="streamOutput" class="markdown-content"></div>
+                                                    <div x-ref="streamOutput" class="markdown-content break-words"></div>
                                                     <span class="inline-block w-1.5 h-3.5 bg-[#244e49] animate-pulse ml-0.5 align-middle rounded-xs"></span>
                                                 </div>
                                             @else
                                                 {{-- Pesan selesai / riwayat: render langsung dengan Str::markdown() Laravel (aman, super cepat, clean) --}}
-                                                <div class="markdown-content">
+                                                <div class="markdown-content break-words">
                                                     {!! Str::markdown($msg->content) !!}
                                                 </div>
                                             @endif
@@ -914,8 +914,8 @@ new #[Layout('layouts.app')] class extends Component {
 
                 <template x-if="pendingUserMessage">
                     <div class="flex justify-end gap-3 w-full">
-                        <div class="max-w-[85%] sm:max-w-[75%] space-y-1">
-                            <div class="rounded-lg rounded-tr-sm bg-[#244e49] px-4 py-3 text-left text-xs text-white leading-relaxed">
+                        <div class="w-fit max-w-[88%] sm:max-w-[68%] space-y-1">
+                            <div class="break-words rounded-2xl rounded-tr-sm bg-[#244e49] px-4 py-3 text-left text-xs text-white leading-relaxed">
                                 <span class="whitespace-pre-wrap" x-text="pendingUserMessage"></span>
                             </div>
                         </div>
@@ -939,7 +939,7 @@ new #[Layout('layouts.app')] class extends Component {
 
         {{-- Chat Input Bar (Sticky at Bottom) --}}
         <div class="p-3 sm:p-4 border-t border-[#dce1de]/80 bg-white/95 backdrop-blur shrink-0">
-            <div class="max-w-3xl lg:max-w-4xl mx-auto w-full">
+            <div class="mx-auto w-full max-w-[88rem]">
                 @php($chatAvailability = $this->chatAvailability)
                 @if(! $chatAvailability['allowed'])
                     <p class="mb-2 rounded-lg border border-[#e5c7c1] bg-[#fbf1ef] px-3 py-2 text-xs text-[#8c4942]" role="status">

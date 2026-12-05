@@ -367,8 +367,8 @@ new class extends Component {
                             </div>
                         @else
                             @php $msg = $group['message']; @endphp
-                            <div wire:key="float-msg-{{ $msg->id }}" @if($msg->isUser()) x-show="pendingUserMessage !== @js($msg->content)" @endif class="flex {{ $msg->isUser() ? 'justify-end' : 'justify-start' }} gap-2">
-                                <div class="max-w-[88%] rounded-lg px-3 py-2 text-left text-xs {{ $msg->isUser() ? 'bg-[#244e49] text-white rounded-tr-none' : 'bg-white text-[#344950] border border-[#dce1de]/80 rounded-tl-none shadow-none' }} leading-relaxed">
+                            <div wire:key="float-msg-{{ $msg->id }}" @if($msg->isUser()) x-show="pendingUserMessage !== @js($msg->content)" @endif class="flex {{ $msg->isUser() ? 'justify-end' : 'justify-start' }} gap-2 w-full">
+                                <div class="min-w-0 w-fit max-w-[88%] break-words rounded-2xl px-3 py-2 text-left text-xs {{ $msg->isUser() ? 'bg-[#244e49] text-white rounded-tr-sm' : 'bg-white text-[#344950] border border-[#dce1de]/80 rounded-tl-sm shadow-none' }} leading-relaxed">
                                     @if($msg->isUser())
                                         <div class="text-left whitespace-pre-wrap font-sans">
                                             {{ $msg->content }}
@@ -410,11 +410,11 @@ new class extends Component {
                                                 class="relative"
                                             >
                                                 <span x-ref="rawStreamFloat" class="hidden" wire:stream="stream-float-msg-{{ $msg->id }}">{{ $msg->content }}</span>
-                                                <div x-ref="streamOutputFloat" class="markdown-content text-xs"></div>
+                                                <div x-ref="streamOutputFloat" class="markdown-content break-words text-xs"></div>
                                                 <span class="inline-block w-1.5 h-3 bg-[#244e49] animate-pulse ml-0.5 align-middle rounded-xs"></span>
                                             </div>
                                         @else
-                                            <div class="markdown-content text-xs">
+                                            <div class="markdown-content break-words text-xs">
                                                 {!! Str::markdown($msg->content) !!}
                                             </div>
                                         @endif
@@ -439,8 +439,8 @@ new class extends Component {
                 @endif
 
                 <template x-if="pendingUserMessage">
-                    <div class="flex justify-end gap-2">
-                        <div class="max-w-[88%] rounded-lg rounded-tr-none bg-[#244e49] px-3 py-2 text-left text-xs text-white leading-relaxed">
+                    <div class="flex justify-end gap-2 w-full">
+                        <div class="w-fit max-w-[88%] break-words rounded-2xl rounded-tr-sm bg-[#244e49] px-3 py-2 text-left text-xs text-white leading-relaxed">
                             <span class="whitespace-pre-wrap" x-text="pendingUserMessage"></span>
                         </div>
                         <div class="w-6 h-6 rounded-lg bg-[#1d3d45] text-white flex items-center justify-center shrink-0 font-bold text-[10px]">
