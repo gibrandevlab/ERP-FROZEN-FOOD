@@ -54,7 +54,7 @@ new #[Layout('layouts.app')] class extends Component {
     }
 }; ?>
 
-<div class="space-y-6 max-w-5xl mx-auto">
+<div class="w-full space-y-6">
 
     {{-- ── Flash Messages ── --}}
     @if (session('success'))

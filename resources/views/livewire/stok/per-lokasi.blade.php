@@ -71,7 +71,7 @@ new #[Layout('layouts.app')] class extends Component {
     }
 }; ?>
 
-<div class="space-y-6 max-w-5xl mx-auto">
+<div class="w-full space-y-6">
     <div class="relative overflow-hidden rounded-lg border border-[#dce1de]/80 bg-gradient-to-r from-[#eef2ee] via-white to-[#f5f6f3] p-5 sm:p-6 flex items-center justify-between gap-4">
         <div>
             <span class="inline-flex px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider bg-[#dce1de]/80 text-[#315b50] rounded-lg">Inventaris</span>

@@ -517,6 +517,41 @@ new #[Layout('layouts.app')] class extends Component {
 
         {{-- Sidebar Footer: Memory & Token Status --}}
         <div class="p-3 border-t border-[#dce1de]/70 bg-[#f5f6f3]/50 text-[11px] text-[#64747a] shrink-0 space-y-2">
+            @php
+                $userLimit = auth()->user()?->tokenLimit;
+                $dailyPct = ($userLimit && $userLimit->daily_token_limit > 0)
+                    ? min(100, round(($userLimit->todayUsage() / $userLimit->daily_token_limit) * 100, 1))
+                    : null;
+                $monthlyPct = ($userLimit && $userLimit->monthly_token_limit > 0)
+                    ? min(100, round(($userLimit->monthUsage() / $userLimit->monthly_token_limit) * 100, 1))
+                    : null;
+            @endphp
+            @if(!is_null($dailyPct) || !is_null($monthlyPct))
+                <div class="space-y-1.5 pb-1 border-b border-[#dce1de]/60">
+                    @if(!is_null($dailyPct))
+                        <div>
+                            <div class="flex items-center justify-between text-[10px] font-semibold">
+                                <span>Kuota Token Harian</span>
+                                <span class="font-bold {{ $dailyPct >= 90 ? 'text-[#9c5252]' : ($dailyPct >= 70 ? 'text-[#9a6b24]' : 'text-[#315b50]') }}">{{ $dailyPct }}%</span>
+                            </div>
+                            <div class="mt-0.5 h-1.5 w-full rounded-full bg-[#dce1de] overflow-hidden">
+                                <div class="h-full rounded-full {{ $dailyPct >= 90 ? 'bg-[#9c5252]' : ($dailyPct >= 70 ? 'bg-[#9a6b24]' : 'bg-[#315b50]') }}" style="width: {{ $dailyPct }}%"></div>
+                            </div>
+                        </div>
+                    @endif
+                    @if(!is_null($monthlyPct))
+                        <div>
+                            <div class="flex items-center justify-between text-[10px] font-semibold">
+                                <span>Kuota Token Bulanan</span>
+                                <span class="font-bold {{ $monthlyPct >= 90 ? 'text-[#9c5252]' : ($monthlyPct >= 70 ? 'text-[#9a6b24]' : 'text-[#315b50]') }}">{{ $monthlyPct }}%</span>
+                            </div>
+                            <div class="mt-0.5 h-1.5 w-full rounded-full bg-[#dce1de] overflow-hidden">
+                                <div class="h-full rounded-full {{ $monthlyPct >= 90 ? 'bg-[#9c5252]' : ($monthlyPct >= 70 ? 'bg-[#9a6b24]' : 'bg-[#315b50]') }}" style="width: {{ $monthlyPct }}%"></div>
+                            </div>
+                        </div>
+                    @endif
+                </div>
+            @endif
 
             {{-- Baris Pertama: Status + Toggle Token Stats (Admin) --}}
             <div class="flex items-center justify-between">
@@ -535,12 +570,6 @@ new #[Layout('layouts.app')] class extends Component {
                             Token
                         </button>
                     @endif
-                    <button
-                        wire:click="$set('showPayloadModal', true)"
-                        class="text-[#315b50] hover:text-[#17343d] font-bold hover:underline"
-                    >
-                        Payload
-                    </button>
                 </div>
             </div>
 
@@ -660,17 +689,6 @@ new #[Layout('layouts.app')] class extends Component {
                 >
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 14l-7 7m0 0l-7-7m7 7V3"/></svg>
                 </a>
-
-                {{-- Tombol Payload JSON --}}
-                <button
-                    wire:click="$set('showPayloadModal', true)"
-                    type="button"
-                    class="hidden lg:flex items-center gap-1.5 py-1.5 px-3 rounded-lg border border-[#dce1de] text-[#52646a] hover:text-[#315b50] hover:bg-[#f5f6f3]/50 text-xs font-semibold transition-all"
-                    title="Lihat Payload Sliding Window"
-                >
-                    <svg class="w-4 h-4 text-[#527c70]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
-                    <span>Payload JSON</span>
-                </button>
 
                 @if($this->activeConversation)
                     <button
@@ -1039,46 +1057,6 @@ new #[Layout('layouts.app')] class extends Component {
                         class="px-4 py-2 rounded-lg text-xs font-bold bg-[#7a3d3d] hover:bg-[#7a3d3d] text-white shadow-none  transition-all"
                     >
                         Ya, Hapus
-                    </button>
-                </div>
-            </div>
-        </div>
-    @endif
-
-    {{-- MODAL: DeepSeek Sliding Window & Payload JSON Inspector --}}
-    @if($showPayloadModal)
-        <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#17343d]/60 backdrop-blur-sm animate-fadeIn">
-            <div class="w-full max-w-3xl max-h-[85vh] rounded-lg bg-[#17343d] text-white p-6 shadow-none border border-[#a9beb5] flex flex-col space-y-4">
-                <div class="flex items-center justify-between border-b border-[#a9beb5] pb-3">
-                    <div class="flex items-center gap-2.5">
-                        <span class="p-2 rounded-lg bg-[#315b50]/20 text-[#527c70] font-mono text-xs font-bold">{ }</span>
-                        <div>
-                            <h4 class="text-sm font-extrabold text-white">DeepSeek API Payload Builder</h4>
-                            <p class="text-[11px] text-[#71817f]">Sliding window memory dengan prompt sistem ringkas dan konteks bisnis KULKAS.</p>
-                        </div>
-                    </div>
-                    <button
-                        wire:click="$set('showPayloadModal', false)"
-                        type="button"
-                        class="p-1.5 rounded-lg text-[#71817f] hover:text-white hover:bg-[#1d3d45]"
-                    >
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-                    </button>
-                </div>
-
-                <div class="flex-1 overflow-y-auto bg-[#17343d] p-4 rounded-lg border border-[#a9beb5]/80 font-mono text-xs text-[#527c70] select-all leading-relaxed">
-                    <pre>{{ $this->payloadJson }}</pre>
-                </div>
-
-                <div class="flex items-center justify-between pt-1 text-[11px] text-[#71817f]">
-                    <div>
-                        Model: <span class="text-[#527c70] font-bold font-mono">{{ config('deepseek.model', 'deepseek-chat') }}</span> | Max Context: <span class="text-[#527c70] font-bold font-mono">{{ config('deepseek.max_context_messages', 10) }}</span> Pesan
-                    </div>
-                    <button
-                        wire:click="$set('showPayloadModal', false)"
-                        class="px-4 py-2 rounded-lg bg-[#244e49] hover:bg-[#17343d] text-white font-bold text-xs"
-                    >
-                        Tutup
                     </button>
                 </div>
             </div>

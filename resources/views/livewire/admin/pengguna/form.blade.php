@@ -57,7 +57,7 @@ new #[Layout('layouts.app')] class extends Component {
     }
 }; ?>
 
-<div class="mx-auto max-w-2xl space-y-6">
+<div class="w-full space-y-6">
     <div>
         <a href="{{ route('admin.pengguna.index') }}" wire:navigate class="text-sm font-semibold text-[#64747a] hover:text-[#344950]">Kembali ke pengguna</a>
         <h1 class="mt-3 text-2xl font-extrabold text-[#172c35]">{{ $user ? 'Edit Pengguna' : 'Tambah Pengguna' }}</h1>

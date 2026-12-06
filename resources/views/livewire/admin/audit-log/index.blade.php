@@ -77,7 +77,7 @@ new #[Layout('layouts.app')] class extends Component {
     }
 }; ?>
 
-<div class="space-y-6 max-w-5xl mx-auto">
+<div class="w-full space-y-6">
     <div>
         <span class="inline-flex items-center px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider bg-[#e8efeb] text-[#315b50] rounded-lg">Audit Trail</span>
         <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-[#172c35] mt-1">Riwayat Aktivitas</h1>

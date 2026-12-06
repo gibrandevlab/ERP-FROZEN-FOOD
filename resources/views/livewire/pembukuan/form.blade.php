@@ -462,7 +462,7 @@ new #[Layout('layouts.app')] class extends Component {
     }
 }; ?>
 
-<div class="space-y-6 max-w-3xl mx-auto"
+<div class="w-full space-y-6"
      x-data="{ showLocModal: false, showProdModal: false, showCustModal: false }"
      @open-modal.window="
         if ($event.detail[0] === 'modal-location') showLocModal = true;
