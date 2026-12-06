@@ -272,7 +272,7 @@ new #[Layout('layouts.app')] class extends Component {
             <div>
                 <label class="block text-xs font-bold text-[#52646a] mb-1.5 uppercase tracking-wider">Foto Produk <span class="text-[#71817f] font-normal">(Max 2MB)</span></label>
                 @if($modeEdit && $product->image)
-                    <img src="{{ Storage::url($product->image) }}" alt="{{ $product->name }}"
+                    <img src="{{ asset('storage/' . ltrim($product->image, '/')) }}" alt="{{ $product->name }}"
                          class="w-20 h-20 object-cover rounded-lg border border-[#dce1de] mb-3 shadow-none" />
                 @endif
                 <input wire:model="image" type="file" accept="image/*"

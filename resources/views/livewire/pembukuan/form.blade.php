@@ -726,7 +726,7 @@ new #[Layout('layouts.app')] class extends Component {
                     <div>
                         <label class="block text-xs font-bold text-[#52646a] mb-1.5 uppercase tracking-wider">Foto Bukti Transaksi <span class="text-[#71817f] font-normal">(Max 2MB)</span></label>
                         @if($modeEdit && $ledger->proof_image)
-                            <img src="{{ Storage::url($ledger->proof_image) }}" alt="Bukti Transaksi" class="w-24 h-24 object-cover rounded-lg border border-[#dce1de] mb-3 shadow-none" />
+                            <img src="{{ asset('storage/' . ltrim($ledger->proof_image, '/')) }}" alt="Bukti Transaksi" class="w-24 h-24 object-cover rounded-lg border border-[#dce1de] mb-3 shadow-none" />
                         @endif
                         <input wire:model="proof_image" type="file" accept="image/*"
                                class="text-xs text-[#64747a] file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-[#f5f6f3] file:text-[#17343d] hover:file:bg-[#e8efeb] transition-colors cursor-pointer" />

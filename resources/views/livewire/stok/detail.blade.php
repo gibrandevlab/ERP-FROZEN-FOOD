@@ -50,7 +50,7 @@ new #[Layout('layouts.app')] class extends Component {
             {{-- Image Card --}}
             <div class="bg-white rounded-lg border border-[#dce1de]/80 overflow-hidden shadow-none p-2">
                 @if($product->image)
-                    <img src="{{ Storage::url($product->image) }}" alt="{{ $product->name }}"
+                    <img src="{{ asset('storage/' . ltrim($product->image, '/')) }}" alt="{{ $product->name }}"
                          class="w-full aspect-square object-cover rounded-lg" />
                 @else
                     <div class="w-full aspect-square bg-[#f5f6f3] rounded-lg flex flex-col items-center justify-center text-[#71817f]">
