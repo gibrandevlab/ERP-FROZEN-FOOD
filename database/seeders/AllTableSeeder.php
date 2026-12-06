@@ -238,13 +238,17 @@ class AllTableSeeder extends Seeder
             $whMargin = mt_rand(30, 37) / 100;
             $price = (int) (round(($cost * (1 + $retailMargin)) / 500) * 500);
             $wh = (int) (round(($cost * (1 + $whMargin)) / 500) * 500);
+            $slug = Str::slug($name);
+            $matchedImages = glob(storage_path("app/public/products/{$slug}.*"));
+            $imagePath = !empty($matchedImages) ? 'products/' . basename($matchedImages[0]) : null;
+
             $products[] = [
                 'id' => $id,
                 'category_id' => $cat,
                 'user_id' => $this->userId['admin'],
                 'updated_by' => $this->userId['admin'],
                 'name' => $name,
-                'slug' => Str::slug($name),
+                'slug' => $slug,
                 'sku' => sprintf('FRZ-%d%03d', $cat, $id),
                 'description' => "{$name}. Simpan di freezer bersuhu -18°C atau lebih dingin.",
                 'price' => $price,
@@ -253,7 +257,7 @@ class AllTableSeeder extends Seeder
                 'cost' => $cost,
                 'min_stock' => $minStock,
                 'unit' => $unit,
-                'image' => null,
+                'image' => $imagePath,
                 'is_active' => true,
                 'lead_time' => $lead,
             ];
