@@ -14,7 +14,9 @@ new #[Layout('layouts.guest')] class extends Component
         $this->validate();
         $this->form->authenticate();
         Session::regenerate();
-        $this->redirectIntended(default: route('dashboard', absolute: false), navigate: true);
+        // Force a full page load after authentication so the authenticated app
+        // layout initializes Alpine and its sidebar instead of reusing the guest layout.
+        $this->redirectIntended(default: route('dashboard', absolute: false));
     }
 }; ?>
 
