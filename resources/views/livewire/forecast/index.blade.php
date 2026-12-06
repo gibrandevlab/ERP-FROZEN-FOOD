@@ -140,7 +140,7 @@ new #[Layout('layouts.app')] class extends Component {
     }
 }; ?>
 
-<div class="space-y-6 max-w-6xl mx-auto">
+<div class="space-y-6 w-full">
 
     {{-- ── Banner Header ── --}}
     <div class="relative overflow-hidden rounded-lg border border-[#dce1de]/80 bg-gradient-to-r from-[#f5f6f3] via-white to-[#f5f6f3] p-5 sm:p-6 shadow-none flex flex-col lg:flex-row lg:items-center justify-between gap-4">

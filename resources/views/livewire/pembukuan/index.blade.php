@@ -58,7 +58,7 @@ new #[Layout('layouts.app')] class extends Component {
     public function updatedFilterBulan(): void { $this->resetPage(); }
 }; ?>
 
-<div class="space-y-6 max-w-5xl mx-auto">
+<div class="space-y-6 w-full">
 
     {{-- ── Flash Messages ── --}}
     @if (session('success'))

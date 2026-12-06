@@ -233,12 +233,17 @@ new #[Layout('layouts.app')] class extends Component {
     #[Computed]
     public function hasPendingAssistantMessages(): bool
     {
-        return $this->activeConversationId !== null
-            && ChatMessage::query()
-                ->where('conversation_id', $this->activeConversationId)
-                ->where('role', 'assistant')
-                ->whereIn('generation_status', ['pending', 'processing'])
-                ->exists();
+        if ($this->activeConversationId === null) {
+            return false;
+        }
+
+        ChatMessage::terminateStaleMessages($this->activeConversationId);
+
+        return ChatMessage::query()
+            ->where('conversation_id', $this->activeConversationId)
+            ->where('role', 'assistant')
+            ->whereIn('generation_status', ['pending', 'processing'])
+            ->exists();
     }
 
     #[Computed]
