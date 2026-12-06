@@ -54,3 +54,6 @@ Thumbs.db
 # --- Proyek UMKM Spesifik ---
 /public/sitemap.xml
 /public/robots.txt
+
+# --- Local Agent Skills (Jangan di-push ke GitHub) ---
+.gemini/
