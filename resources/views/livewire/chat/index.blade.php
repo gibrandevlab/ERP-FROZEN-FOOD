@@ -827,9 +827,7 @@ new #[Layout('layouts.app')] class extends Component {
                                 <div class="space-y-1 {{ $msg->isUser() ? 'w-max max-w-[88%] sm:max-w-[68%] flex-none' : 'min-w-0 w-fit max-w-[92%] sm:max-w-[82%]' }}">
                                     <div class="break-words rounded-2xl px-4 py-3 sm:px-5 sm:py-3.5 text-left text-xs sm:text-sm leading-relaxed shadow-none {{ $msg->isUser() ? 'inline-block w-fit max-w-full bg-gradient-to-r from-[#244e49] to-[#244e49] text-white rounded-tr-sm' : 'bg-[#eef2ee]/90 text-[#344950] border border-[#dce1de]/70 rounded-tl-sm' }}">
                                         @if($msg->isUser())
-                                            <div class="break-words text-left text-white whitespace-pre-wrap font-sans text-xs sm:text-sm">
-                                                {{ $msg->content }}
-                                            </div>
+                                            <div class="break-words text-left text-white whitespace-pre-wrap font-sans text-xs sm:text-sm">{{ trim($msg->content) }}</div>
                                         @else
                                             @if(in_array($msg->generation_status, ['pending', 'processing'], true))
                                                 <div class="flex items-center gap-2 text-[#64747a]" role="status" aria-live="polite">
