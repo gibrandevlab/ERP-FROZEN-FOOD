@@ -5,6 +5,7 @@ import { buildGround, buildTrees, buildPlants } from './nature.js';
 import { buildBooth, startBoardRotation } from './booth.js';
 import { buildPeople } from './people.js';
 import { buildSpeaker } from './audio.js';
+import { buildPlayer, updatePlayer } from './player.js';
 import { initControls, updateControls, applyCamera } from './controls.js';
 import { initUI, updateCrosshairHover } from './ui.js';
 import { initCinematic, updateCinematic } from './cinematic.js';
@@ -16,6 +17,7 @@ buildPlants();
 buildTrees();
 buildPeople();
 buildSpeaker();
+buildPlayer();
 startBoardRotation(8000); // tablet "Stok Booth" & kotak kulkas bergilir tiap 8 detik
 
 // 2) Kontrol & UI
@@ -38,7 +40,10 @@ function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), .05);
   if (document.hidden || document.querySelector('.modal.open')) return;
-  if (updateCinematic(dt) || updateControls(dt)) requestRender(); // cinematic aktif = ambil alih kamera
+  const cinematicActive = updateCinematic(dt);
+  const controlsMoved = cinematicActive ? false : updateControls(dt);
+  const playerMoved = updatePlayer(dt);
+  if (cinematicActive || controlsMoved || playerMoved) requestRender();
   if (consumeRender()) renderer.render(scene, camera);
   updateCrosshairHover(performance.now());
 }

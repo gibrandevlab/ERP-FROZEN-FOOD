@@ -14,7 +14,7 @@ export const AUDIO = {
 
 export const audioHooks = { onChange: () => {} };
 
-let listener = null, sound = null, bufferReady = false, started = false, enabled = true;
+let listener = null, sound = null, footstep = null, bufferReady = false, started = false, enabled = true;
 
 export function buildSpeaker() {
   // --- Model speaker (di ujung kiri counter) ---
@@ -45,11 +45,21 @@ export function buildSpeaker() {
   sound.position.set(0, .13, .05);
   g.add(sound);
 
+  footstep = new THREE.Audio(listener);
+  footstep.setBuffer(makeFootstepBuffer(listener.context));
+  footstep.setVolume(.12);
+  footstep.setLoop(false);
+
   const ready = buf => { sound.setBuffer(buf); bufferReady = true; if (started && enabled && !sound.isPlaying) sound.play(); };
   new THREE.AudioLoader().load(
     MUSIC_URL, ready, undefined,
     () => { console.info('[audio] file musik tidak ditemukan, pakai loop bawaan.'); ready(makeFallbackBuffer(listener.context)); }
   );
+}
+
+export function playFootstep() {
+  if (!started || !enabled || !footstep || footstep.isPlaying) return;
+  footstep.play();
 }
 
 // Dipanggil dari klik pertama user (browser mewajibkan gesture sebelum audio boleh bunyi)
@@ -67,6 +77,20 @@ export function toggleMusic() {
   if (enabled) startAudio();
   audioHooks.onChange(enabled);
   return enabled;
+}
+
+function makeFootstepBuffer(ctx) {
+  const length = Math.floor(ctx.sampleRate * .11);
+  const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  let low = 0;
+  for (let i = 0; i < length; i++) {
+    const noise = Math.random() * 2 - 1;
+    low += (noise - low) * .16;
+    const envelope = Math.exp(-i / (ctx.sampleRate * .025));
+    data[i] = (low * .65 + Math.sin(i / ctx.sampleRate * Math.PI * 2 * 82) * .35) * envelope * .18;
+  }
+  return buffer;
 }
 
 // Loop lo-fi 8 bar (≈23 dtk) yang dibuat lewat kode — cadangan kalau MP3 belum ada.

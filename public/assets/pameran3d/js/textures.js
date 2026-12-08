@@ -77,7 +77,7 @@ export function fascia() {
     ctx.fillStyle = '#fff'; ctx.font = '800 66px "Plus Jakarta Sans",sans-serif'; ctx.textAlign = 'left';
     ctx.fillText('KULKAS - ERP', 886, 94);
     ctx.fillStyle = KK.mint; ctx.font = '700 28px "Plus Jakarta Sans",sans-serif';
-    ctx.fillText('PAMERAN KARYA DIGITAL KREATIF 2026 • KELOMPOK 5 (19.7B.07)', 886, 138);
+    ctx.fillText('PAMERAN KARYA DIGITAL KREATIF 2026 • KELOMPOK ALPHABET (19.7A.07)', 886, 138);
     ctx.fillStyle = '#faf7f0'; ctx.beginPath();
     if (ctx.roundRect) ctx.roundRect(2920, 20, 796, 140, 20); else ctx.rect(2920, 20, 796, 140);
     ctx.fill();

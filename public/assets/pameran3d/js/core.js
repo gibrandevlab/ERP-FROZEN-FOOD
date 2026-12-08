@@ -20,7 +20,7 @@ scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 
 export const camera = new THREE.PerspectiveCamera(36, innerWidth / innerHeight, 0.1, 100);
 camera.rotation.order = 'YXZ'; // yaw dulu, baru pitch (wajib untuk kamera first-person)
-camera.position.set(2.9, 1.72, 10.6);
+camera.position.set(2.9, 1.62, 10.6);
 
 // Render hanya kalau perlu (hemat baterai)
 let needsRender = true;

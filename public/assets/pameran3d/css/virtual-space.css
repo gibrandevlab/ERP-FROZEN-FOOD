@@ -1,7 +1,7 @@
 :root{--bg:#09090b;--s1:#18181b;--s3:#27272a;--bd:rgba(255,255,255,.12);--tx:#f4f4f5;--tx2:#a1a1aa;--accent:#b7d4ce;--green:#315b50}
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#f5f6f3;color:var(--tx);font-family:'Plus Jakarta Sans',system-ui,sans-serif}
-#canvas3d{display:block;width:100%;height:100%;cursor:default;touch-action:none}
+#canvas3d{display:block;width:100%;height:100%;cursor:default;touch-action:none;filter:saturate(1.06) contrast(1.03) brightness(1.02);transition:filter .6s ease}
 #canvas3d.pointer{cursor:pointer}
 #loaderOverlay{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;z-index:60;transition:opacity .26s}
 #loaderOverlay.hidden{opacity:0;pointer-events:none}
@@ -18,8 +18,10 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#f5f6f3;col
 .hud-actions{position:relative;display:flex;gap:8px;pointer-events:auto}
 .btn{min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid var(--bd);color:var(--tx);font:700 .8rem 'Plus Jakarta Sans',sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-decoration:none;transition:background-color .1s}
 .btn:hover{background:var(--s3)}
+.btn:focus-visible{outline:3px solid #fbbf24;outline-offset:2px}
 .btn.active,.pill.active{background:var(--accent);border-color:var(--accent);color:#102830}
 .btn-cta{background:var(--green);border-color:var(--accent);color:#fff}
+.btn.btn-cta:hover{background:#244e49;color:#fff}
 .guide{position:absolute;top:52px;right:0;width:312px;background:rgba(24,24,27,.97);border:1px solid var(--bd);border-radius:14px;padding:16px;display:none;z-index:30}
 .guide.open{display:block}
 .guide h3{margin:0 0 8px;font-size:.84rem}
@@ -49,6 +51,9 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#f5f6f3;col
 .start-card p{margin:0 0 14px;font-size:.78rem;color:var(--tx2);line-height:1.5}
 .start-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
 .start-actions .btn{flex:1;justify-content:center}
+.start-actions .btn{background:#17343d;border-color:#b7d4ce;color:#fff}
+.start-actions .btn.btn-cta{background:#315b50;color:#fff}
+.start-actions .btn:hover{background:#286d60;color:#fff}
 
 .modal{position:fixed;inset:0;background:rgba(9,9,11,.82);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
 .modal.open{display:flex}
@@ -92,6 +97,8 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#f5f6f3;col
 body.cinema #cineBars span{transform:none}
 body.cinema .hud-top,body.cinema .hud-bottom,body.cinema #modeBadge,body.cinema #crosshair,body.cinema #focusQuickZoom,body.cinema #hoverTooltip{display:none!important}
 #cineSkip{position:fixed;top:calc(9vh + 12px);right:16px;z-index:46;display:none}
+#cineSkip{background:rgba(16,40,48,.96);border-color:#b7d4ce;color:#fff}
+#cineSkip:hover{background:#315b50;color:#fff}
 body.cinema #cineSkip{display:inline-flex}
 #cineBubble{position:fixed;left:50%;bottom:calc(9vh + 20px);transform:translateX(-50%);z-index:46;width:min(580px,92vw);display:none;align-items:flex-end;gap:12px;pointer-events:none;transition:opacity .25s ease,transform .25s ease}
 body.cinema #cineBubble{display:flex}
@@ -102,4 +109,7 @@ body.cinema #cineBubble{display:flex}
 .cb-name{font-size:.7rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--green);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .cb-tag{display:none;align-items:center;padding:2px 8px;border-radius:999px;background:#e8efeb;border:1px solid #c9dad3;font-size:.66rem;font-weight:700;text-transform:none;letter-spacing:0;color:#17343d}
 .cb-text{margin-top:4px;font-size:.98rem;font-weight:600;line-height:1.5;min-height:1.5em}
+body.cinema #canvas3d{filter:sepia(.14) saturate(.82) contrast(1.05) brightness(.92)}
+body.cinema #cineBubble .btn.btn-cta{background:#315b50;border-color:#244e49;color:#fff}
+body.cinema #cineBubble .btn.btn-cta:hover{background:#244e49;color:#fff}
 @media(max-width:480px){.cb-text{font-size:.88rem}.cb-avatar{flex-basis:36px;height:36px}}

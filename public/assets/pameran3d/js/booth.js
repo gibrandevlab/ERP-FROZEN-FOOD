@@ -6,7 +6,7 @@ import { cv, tex, terrazzo, fascia, wrapLines } from './textures.js';
 import { oakMat, brassMat, bronzeMat, brandMat, plasterMat, glowMat, marbleMat } from './materials.js';
 import { coldPanelTexture, createBoothScreen, financeTotemTexture, frostTexture } from './boards.js';
 
-// ===== State konten bergilir (tablet "Stok Booth" + kotak kulkas) =====
+// ===== State konten bergilir (tablet stok gudang + kotak kulkas) =====
 const boothScreen = createBoothScreen();
 const fridgeSlots = [];          // kotak di dalam kulkas (untuk foto produk)
 const photoMats = new Map();     // cache material per URL foto produk
@@ -58,7 +58,7 @@ function refreshFridge(offset) {
 
 /**
  * Mulai pergantian konten tiap `ms` milidetik:
- *  - tablet "STOK BOOTH" bergilir menampilkan tiap lokasi aktif;
+ *  - tablet stok bergilir menampilkan lokasi gudang dari database;
  *  - kotak dalam kulkas bergilir menampilkan foto produk dari gudang.
  */
 export function startBoardRotation(ms = 8000) {
@@ -237,21 +237,42 @@ export function buildBooth() {
   kx.fillStyle = '#0f172a'; kx.fillRect(0, 0, 768, 432);
   kx.fillStyle = '#1e293b'; kx.fillRect(0, 0, 768, 56);
   kx.fillStyle = '#fff'; kx.font = '800 26px "Plus Jakarta Sans",sans-serif'; kx.textAlign = 'center'; kx.fillText('Stok per Lokasi', 384, 38);
-  STOCK_MATRIX.slice(0, 4).forEach((col, i) => {
-    const x = 18 + i * 184;
-    kx.fillStyle = '#18181b'; kx.fillRect(x, 72, 174, 340);
-    kx.fillStyle = col.active ? col.color : '#94a3b8'; kx.fillRect(x, 72, 174, 34);
-    kx.fillStyle = '#09090b'; kx.font = '800 15px sans-serif'; kx.textAlign = 'center'; kx.fillText(col.name, x + 87, 94);
+  const margin = 18, gap = 10;
+  const colWidth = STOCK_MATRIX.length
+    ? (768 - margin * 2 - gap * (STOCK_MATRIX.length - 1)) / STOCK_MATRIX.length
+    : 0;
+  const fitColumnText = (value, maxWidth) => {
+    const original = String(value ?? '');
+    let text = original;
+    while (text.length && kx.measureText(text).width > maxWidth) text = text.slice(0, -1);
+    if (text.length < original.length) {
+      while (text.length && kx.measureText(`${text}…`).width > maxWidth) text = text.slice(0, -1);
+      return `${text}…`;
+    }
+    return text;
+  };
+
+  if (!STOCK_MATRIX.length) {
+    kx.fillStyle = '#94a3b8'; kx.font = '600 18px sans-serif'; kx.textAlign = 'center';
+    kx.fillText('Belum ada lokasi gudang', 384, 240);
+  }
+
+  STOCK_MATRIX.forEach((col, i) => {
+    const x = margin + i * (colWidth + gap);
+    const color = col.active ? col.color : '#94a3b8';
+    kx.fillStyle = '#18181b'; kx.fillRect(x, 72, colWidth, 340);
+    kx.fillStyle = color; kx.fillRect(x, 72, colWidth, 34);
+    kx.fillStyle = '#09090b'; kx.font = '800 15px sans-serif'; kx.textAlign = 'center';
+    kx.fillText(fitColumnText(col.name, colWidth - 12), x + colWidth / 2, 94);
     if (!col.items || col.items.length === 0) {
-      kx.fillStyle = '#64748b'; kx.font = '600 13px monospace'; kx.fillText('(kosong)', x + 87, 142);
+      kx.fillStyle = '#64748b'; kx.font = '600 13px monospace'; kx.fillText('(kosong)', x + colWidth / 2, 142);
     } else {
       col.items.slice(0, 7).forEach((it, r) => {
-        const short = String(it.name).length > 18 ? String(it.name).slice(0, 17) + '…' : it.name;
-        kx.fillStyle = '#e2e8f0'; kx.font = '700 13px monospace'; kx.textAlign = 'left';
-        kx.fillText(short, x + 10, 136 + r * 38);
-        kx.fillStyle = col.active ? col.color : '#94a3b8'; kx.textAlign = 'right';
-        kx.font = '800 13px monospace';
-        kx.fillText(`${it.qty} ${it.unit}`.trim(), x + 164, 136 + r * 38);
+        const y = 136 + r * 38;
+        kx.font = '700 13px monospace'; kx.textAlign = 'left'; kx.fillStyle = '#e2e8f0';
+        kx.fillText(fitColumnText(it.name, Math.max(20, colWidth - 82)), x + 10, y);
+        kx.fillStyle = color; kx.textAlign = 'right'; kx.font = '800 13px monospace';
+        kx.fillText(`${it.qty} ${it.unit}`.trim(), x + colWidth - 10, y);
       });
     }
   });
@@ -301,7 +322,7 @@ export function buildBooth() {
 
   // ===== X-Banner & flyer =====
   const xb = new THREE.Group(); xb.position.set(3.65, .09, 1.35); xb.rotation.y = -.34;
-  const xbf = add(new THREE.Mesh(new THREE.PlaneGeometry(.95, 1.43), new THREE.MeshBasicMaterial({ map: graphicTex(`${PAM}xbanner-cimer.jpg`, 760, 1146, 'Standing X-Banner') })), 0, .98, .015, xb);
+  const xbf = add(new THREE.Mesh(new THREE.PlaneGeometry(.95, 1.43), new THREE.MeshBasicMaterial({ map: graphicTex(`${PAM}xbanner-cimer.webp`, 760, 1146, 'Standing X-Banner') })), 0, .98, .015, xb);
   xbf.rotation.x = -.07; xbf.userData = { action: 'preview', previewKey: 'xbanner', title: 'Standing X-Banner KULKAS — Klik untuk Zoom' };
   interactive.push(xbf);
   const xbb = add(new THREE.Mesh(new THREE.PlaneGeometry(.95, 1.43), new THREE.MeshStandardMaterial({ color: 0xf4f4f0, roughness: .75 })), 0, .98, .008, xb);
@@ -314,7 +335,7 @@ export function buildBooth() {
   const fl = new THREE.Group(); fl.position.set(2.54, counterY, counterZ + .02); fl.rotation.y = -.22;
   add(box(.45, .024, .16, brassMat), 0, .012, 0, fl);
   const fb = add(box(.45, .555, .018, brassMat), 0, .29, -.02, fl); fb.rotation.x = -.18; fb.castShadow = true;
-  const ff = add(new THREE.Mesh(new THREE.PlaneGeometry(.42, .525), new THREE.MeshBasicMaterial({ map: graphicTex(`${PAM}flyer-cimer-web.jpg`, 720, 900, 'Flyer KULKAS') })), 0, .29, -.005, fl);
+  const ff = add(new THREE.Mesh(new THREE.PlaneGeometry(.394, .525), new THREE.MeshBasicMaterial({ map: graphicTex(`${PAM}flyer-cimer-web.webp`, 768, 1024, 'Flyer KULKAS') })), 0, .29, -.005, fl);
   ff.rotation.x = -.18; ff.userData = { action: 'preview', previewKey: 'flyer', title: 'Flyer Promosi KULKAS — Klik untuk Zoom' };
   interactive.push(ff); scene.add(fl);
 }

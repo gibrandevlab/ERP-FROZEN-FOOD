@@ -58,6 +58,8 @@
             <button class="btn glass" type="button" onclick="openInfoBoothModal()"><i class="bi bi-info-circle"></i><span class="lbl">Info</span></button>
             <button class="btn glass" type="button" onclick="openVideoDemoModal()"><i class="bi bi-play-circle"></i><span class="lbl">Video</span></button>
             <button class="btn glass" id="tourBtn" type="button" onclick="toggleAutoOrbit()"><i class="bi bi-arrow-repeat"></i><span class="lbl">Tur 360°</span></button>
+            <button class="btn glass view-mode active" id="firstPersonBtn" type="button" onclick="setCameraMode('first-person')" aria-label="Gunakan sudut pandang orang pertama" aria-pressed="true"><i class="bi bi-person"></i><span class="lbl">First Person</span></button>
+            <button class="btn glass view-mode" id="thirdPersonBtn" type="button" onclick="setCameraMode('third-person')" aria-label="Gunakan sudut pandang orang ketiga" aria-pressed="false"><i class="bi bi-person-video"></i><span class="lbl">Third Person</span></button>
             <button class="btn glass" type="button" onclick="toggleMusicBtn()" aria-label="Nyalakan atau matikan musik"><i id="soundIcon" class="bi bi-volume-up"></i></button>
             <button class="btn glass" id="guideBtn" type="button" onclick="toggleGuide(event)" aria-expanded="false"><i class="bi bi-question-circle"></i><span class="lbl">Panduan</span></button>
             <div class="guide" id="guidePopover">
@@ -65,7 +67,8 @@
                 <div class="grow"><span>Gerakkan kamera</span><code>Mouse / geser</code></div>
                 <div class="grow"><span>Berjalan</span><code>W A S D</code></div>
                 <div class="grow"><span>Buka objek</span><code>Klik</code></div>
-                <div class="grow"><span>Ganti mode kamera</span><code>Ctrl + Shift</code></div>
+                <div class="grow"><span>Sudut pandang</span><code>First / Third</code></div>
+                <div class="grow"><span>Ganti mode kursor</span><code>Ctrl + Shift</code></div>
                 <p class="gnote">Klik objek 3D untuk melihat katalog, stok, dan informasi booth.</p>
             </div>
         </nav>

@@ -10,7 +10,7 @@ use Throwable;
 
 /**
  * Data ringkas (READ-ONLY) untuk papan-papan di booth 3D:
- * kulkas (gudang), tablet stok booth, dan totem laba/rugi.
+ * stok gudang, dan totem laba/rugi.
  * Jika query gagal, mengembalikan data kosong supaya halaman 3D tetap tampil.
  */
 class PameranBoardData
@@ -18,17 +18,16 @@ class PameranBoardData
     public function all(): array
     {
         return [
-            'coldBoard' => $this->locationBoard('warehouse', 'Gudang Utama'),
-            'boothBoard' => $this->locationBoard('booth', 'Booth Pameran'),
+            'coldBoard' => $this->locationBoard('warehouse'),
             'financeBoard' => $this->finance(),
             'locationBoards' => $this->locationBoards(),
             'productGallery' => $this->productGallery(),
         ];
     }
 
-    private function locationBoard(string $type, string $fallbackName): array
+    private function locationBoard(string $type): array
     {
-        $empty = ['name' => $fallbackName, 'total' => 0, 'productCount' => 0, 'items' => []];
+        $empty = ['name' => '', 'active' => false, 'total' => 0, 'productCount' => 0, 'items' => []];
 
         try {
             $location = Location::where('is_active', true)->where('type', $type)->orderBy('id')->first();
@@ -56,7 +55,9 @@ class PameranBoardData
             ->get();
 
         return [
+            'id' => (int) $location->id,
             'name' => $location->name,
+            'active' => (bool) $location->is_active,
             'total' => (int) $stocks->sum('quantity'),
             'productCount' => $stocks->count(),
             'items' => $stocks->take(6)->map(fn ($s) => [
@@ -68,13 +69,12 @@ class PameranBoardData
     }
 
     /**
-     * Daftar ringkasan stok untuk SEMUA lokasi aktif — dipakai tablet "Stok Booth"
-     * yang bergilir menampilkan tiap lokasi beberapa detik sekali.
+     * Daftar stok seluruh lokasi bertipe gudang dari database untuk papan pameran.
      */
     private function locationBoards(): array
     {
         try {
-            return Location::where('is_active', true)->orderBy('id')->get()
+            return Location::where('type', 'warehouse')->orderBy('id')->get()
                 ->map(fn (Location $loc) => $this->boardForLocation($loc))
                 ->values()->all();
         } catch (Throwable $e) {

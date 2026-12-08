@@ -3,15 +3,15 @@
 import * as THREE from 'three';
 import { canvas, camera, interactive, requestRender } from './core.js';
 import { DEMO_MODULES, YOUTUBE_DEMO_URL, PAM } from './config.js';
-import { state, hooks, flyToPreset, flyToObject, toggleTour, lock, unlock, toggleMode } from './controls.js';
+import { state, hooks, flyToPreset, flyToObject, toggleTour, setCameraMode, lock, unlock, toggleMode } from './controls.js';
 import { startAudio, toggleMusic, audioHooks } from './audio.js';
 
 const $ = id => document.getElementById(id);
 const modalOpen = () => !!document.querySelector('.modal.open');
 
 const MEDIA = {
-  xbanner: { title: 'Standing X-Banner — KULKAS (Rasio 28,5:43)', src: `${PAM}xbanner-cimer.jpg` },
-  flyer:   { title: 'Flyer Promosi — KULKAS (Rasio 4:5)',         src: `${PAM}flyer-cimer-web.jpg` },
+  xbanner: { title: 'Standing X-Banner — KULKAS (Rasio 28,5:43)', src: `${PAM}xbanner-cimer.webp` },
+  flyer:   { title: 'Flyer Promosi — KULKAS (Rasio 3:4)',         src: `${PAM}flyer-cimer-web.webp` },
 };
 
 // ---------- raycast ----------
@@ -97,6 +97,7 @@ export function initUI() {
   };
   window.triggerFocusedMediaZoom = () => { if (focusedMedia) openMediaPreview(focusedMedia); };
   window.toggleAutoOrbit = () => toggleTour();
+  window.setCameraMode = mode => setCameraMode(mode);
   window.toggleGuide = e => {
     if (e) e.stopPropagation();
     const open = $('guidePopover').classList.toggle('open');
@@ -137,8 +138,16 @@ export function initUI() {
     if (!locked) { setHover(null); showTip(0, 0); }
   };
   hooks.onTourChange = on => $('tourBtn').classList.toggle('active', on);
+  hooks.onCameraModeChange = mode => {
+    const first = mode === 'first-person';
+    $('firstPersonBtn').classList.toggle('active', first);
+    $('thirdPersonBtn').classList.toggle('active', !first);
+    $('firstPersonBtn').setAttribute('aria-pressed', first);
+    $('thirdPersonBtn').setAttribute('aria-pressed', !first);
+  };
   audioHooks.onChange = on => { $('soundIcon').className = on ? 'bi bi-volume-up' : 'bi bi-volume-mute'; };
   hooks.onLockChange(false);
+  hooks.onCameraModeChange(state.cameraMode);
 
   // ---- hover (mode kursor) & klik ----
   addEventListener('pointermove', e => {

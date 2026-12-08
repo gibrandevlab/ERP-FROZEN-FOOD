@@ -12,7 +12,7 @@
         <h1 class="mt-1 text-xl font-extrabold tracking-tight text-[#172c35]">KULKAS — ERP Operasional Frozen Food</h1>
         <p class="mt-1 text-xs font-medium leading-relaxed text-[#52646a]">
             Sistem pencatatan stok multi-lokasi, transfer gudang → booth, penjualan, opname, dan laporan laba/rugi per booth/event.
-            Program Studi Sistem Informasi · Universitas Bina Sarana Informatika · Kelompok 5 (19.7B.07).
+            Program Studi Sistem Informasi · Universitas Bina Sarana Informatika · Kelompok Alphabet (19.7A.07).
         </p>
     </div>
 

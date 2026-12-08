@@ -5,7 +5,7 @@
 // Edit SCRIPT di bawah untuk mengubah dialog, urutan, atau target pandang.
 import * as THREE from 'three';
 import { requestRender } from './core.js';
-import { state, setPose, getPose, lookAnglesFor, haltAutomation, unlock, lock } from './controls.js';
+import { state, setPose, setCameraMode, lookAnglesFor, haltAutomation, unlock, lock } from './controls.js';
 import { guide } from './people.js';
 
 const $ = id => document.getElementById(id);
@@ -13,42 +13,36 @@ const $ = id => document.getElementById(id);
 // ---------- Pengaturan ----------
 const START = new THREE.Vector3(2.8, 1.62, 11.2);   // titik awal berjalan (tinggi mata)
 const STAND = new THREE.Vector3(0.35, 1.62, 2.9);   // tempat berhenti, di depan counter
-const WALK_DUR = 11;                                 // detik (≈0,8 m/s: pelan & natural)
+const WALK_DUR = 5;                                  // pendekatan pembuka
 const STEP_LEN = 0.65;                               // panjang langkah (meter) → ritme goyang kepala
-const TYPE_CPS = 30;                                 // karakter/detik efek mengetik
+const TYPE_WPS = 5;                                  // kata/detik efek mengetik
+const READ_WPM = 150;                                // perkiraan konservatif untuk membaca teks layar
+const READ_BUFFER = 1;                               // jeda setelah waktu baca minimum
 const OPENING_FOCUS = new THREE.Vector3(0, 1.7, 0);  // pandangan awal: booth secara umum
 
 // Titik pandang elemen (koordinat dunia)
 const P = {
-  katalog: [-2, 1.32, .78],      // tablet katalog
   produk:  [-1.2, 2.02, -1.9],   // 5 frame produk unggulan
   stok:    [1.52, 2.02, -1.9],   // board stok per lokasi
   booth:   [1.54, 1.32, .76],    // tablet stok booth
   cold:    [3.25, 1.75, -1.4],   // kulkas cold storage
-  banner:  [3.65, 1.1, 1.35],    // x-banner
-  speaker: [-2.64, 1.15, .78],   // speaker
-  totem:   [-3.65, 1.1, -.35],   // totem laba/rugi
 };
 
 // say = isi bubble | look = titik yang ditunjuk (kosong = tetap menatap patung) | tag = label chip
 const SCRIPT = [
-  { say: 'Selamat datang di booth KULKAS! 👋' },
-  { say: 'Aku penjaga booth ini. Yuk, kuajak keliling sebentar.' },
-  { say: 'Pertama, tablet katalog ini. Ada 22 produk frozen food dalam 5 kategori.', look: P.katalog, tag: 'Katalog Produk' },
-  { say: 'Di dinding belakang ada produk unggulan, lengkap dengan foto dan stok terbarunya.', look: P.produk, tag: 'Produk Unggulan' },
-  { say: 'Papan ini menampilkan stok di tiap lokasi: gudang, freezer toko, dan booth.', look: P.stok, tag: 'Stok per Lokasi' },
-  { say: 'Nah, tablet ini untuk stok booth. Dari sini transfer dan opname bisa dicek.', look: P.booth, tag: 'Stok Booth' },
-  { say: 'Itu kulkas cold storage bersuhu -20°C. Isi gudang terpantau langsung.', look: P.cold, tag: 'Cold Storage' },
-  { say: 'Ada X-banner dan flyer juga. Boleh diklik untuk dilihat lebih besar.', look: P.banner, tag: 'X-Banner & Flyer' },
-  { say: 'Dari speaker kecil ini musik mengalun pelan. Makin dekat, makin jelas.', look: P.speaker, tag: 'Speaker' },
-  { say: 'Terakhir, totem laba/rugi. Laporan keuangan per booth dan event ada di sini.', look: P.totem, tag: 'Laba / Rugi' },
-  { say: 'Silakan jelajahi sendiri ya. Klik objek mana pun untuk melihat detailnya. Terima kasih sudah mampir!', final: true },
+  { say: 'Ini KULKAS, aplikasi untuk mengelola operasional penyimpanan barang di gudang.', look: OPENING_FOCUS, tag: 'KULKAS ERP' },
+  { say: 'Data produk dan stok tercatat, sehingga persediaan mudah dipantau.', look: P.produk, tag: 'Produk' },
+  { say: 'Stok tercatat di setiap lokasi gudang, sehingga persediaan mudah dipantau.', look: P.stok, tag: 'Stok per Lokasi' },
+  { say: 'Foto produk membantu tim mengenali barang dan memeriksa ketersediaannya.', look: P.cold, tag: 'Persediaan Gudang' },
+  { say: 'Ringkasan operasional membantu pemeriksaan dan keputusan kerja sehari-hari.', look: P.booth, tag: 'Operasional' },
+  { say: 'Dengan pencatatan teratur, pengelolaan gudang lebih jelas dan efisien. Silakan jelajahi.', look: OPENING_FOCUS, tag: 'KULKAS ERP', final: true },
 ];
 
 // ---------- State ----------
 let active = false, phase = 'idle';   // walk | talk | back | end
 let time = 0, walkT = 0, stepT = 0, backT = 0, backDur = 0.9, idx = 0, shown = -1, talkAmp = 0;
-let chars = [];
+let previousCameraMode = 'first-person';
+let words = [];
 let yaw = 0, pitch = 0;
 const base = new THREE.Vector3(), head = new THREE.Vector3(), look = new THREE.Vector3();
 
@@ -68,7 +62,7 @@ function turnToward(target, dt, rate) {
 
 // ---------- Bubble ----------
 function showBubble(step) {
-  chars = Array.from(step.say); shown = -1;
+  words = step.say.trim().split(/\s+/); shown = -1;
   $('cineText').textContent = '';
   $('cineTag').textContent = step.tag ? '📍 ' + step.tag : '';
   $('cineTag').style.display = step.tag ? 'inline-flex' : 'none';
@@ -102,8 +96,10 @@ function resetGuide() {
 // ---------- Kontrol ----------
 export function playCinematic() {
   if (active) return;
+  previousCameraMode = state.cameraMode;
+  if (state.cameraMode === 'third-person') setCameraMode('first-person');
   unlock(); haltAutomation();
-  state.cinematic = true; active = true; phase = 'walk';
+  state.cinematic = true; state.walking = false; active = true; phase = 'walk';
   time = 0; walkT = 0; talkAmp = 0; idx = 0;
   base.copy(START);
   const a = lookAnglesFor(base, OPENING_FOCUS); yaw = a.yaw; pitch = a.pitch;
@@ -117,10 +113,11 @@ export function playCinematic() {
 
 export function stopCinematic() {
   if (!active) return;
-  active = false; phase = 'idle'; state.cinematic = false;
+  active = false; phase = 'idle'; state.cinematic = false; state.walking = false;
   document.body.classList.remove('cinema');
   hideBubble(); resetGuide();
   setPose(base.x, base.y, base.z, yaw, pitch, 0);
+  if (previousCameraMode === 'third-person') setCameraMode('third-person');
   requestRender();
 }
 
@@ -137,6 +134,7 @@ export function initCinematic() {
 export function updateCinematic(dt) {
   if (!active) return false;
   time += dt;
+  state.walking = phase === 'walk';
   headPos(head);
   let talking = false, amp = 0, ph = 0;
 
@@ -156,17 +154,19 @@ export function updateCinematic(dt) {
   } else if (phase === 'talk') {
     const step = SCRIPT[idx];
     stepT += dt;
-    const n = Math.min(chars.length, Math.floor(stepT * TYPE_CPS));
-    if (n !== shown) { shown = n; $('cineText').textContent = chars.slice(0, n).join(''); }
-    const typeDur = chars.length / TYPE_CPS;
-    talking = stepT < typeDur;
+    const n = Math.min(words.length, Math.floor(stepT * TYPE_WPS));
+    if (n !== shown) { shown = n; $('cineText').textContent = words.slice(0, n).join(' '); }
+    const revealDur = words.length / TYPE_WPS;
+    const readDur = words.length * 60 / READ_WPM + READ_BUFFER;
+    const stepDur = revealDur + readDur;
+    talking = stepT < revealDur;
     look.set(...(step.look || [head.x, head.y, head.z]));
     turnToward(look, dt, 3.2);
     if (step.final) {
-      if (stepT >= typeDur + .4 && $('cineEnd').style.display === 'none') $('cineEnd').style.display = 'inline-flex';
-    } else if (stepT >= typeDur + 1.8 + (step.look ? .4 : 0)) {
+      if (stepT >= stepDur && $('cineEnd').style.display === 'none') $('cineEnd').style.display = 'inline-flex';
+    } else if (stepT >= stepDur) {
       hideBubble();
-      backDur = step.look ? .9 : .3;   // setelah menunjuk elemen: tatap patung dulu sebelum bicara lagi
+      backDur = .5;
       backT = 0; phase = 'back';
     }
   } else if (phase === 'back') {

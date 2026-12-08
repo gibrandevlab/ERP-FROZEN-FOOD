@@ -172,10 +172,20 @@ class AllTableSeeder extends Seeder
         $categories = array_map(fn ($c) => $c + ['slug' => Str::slug($c['name']), 'user_id' => $this->userId['admin']], $categories);
 
         $locations = [
-            ['id' => 1, 'name' => 'Gudang Utama', 'description' => 'Cold storage utama, suhu -20°C', 'is_active' => true, 'user_id' => $this->userId['admin']],
-            ['id' => 2, 'name' => 'Freezer Toko', 'description' => 'Freezer display di toko untuk penjualan eceran', 'is_active' => true, 'user_id' => $this->userId['admin']],
-            ['id' => 3, 'name' => 'Cold Storage Cadangan', 'description' => 'Cadangan kapasitas, belum dipakai', 'is_active' => false, 'user_id' => $this->userId['admin']],
+            ['id' => 1, 'name' => 'Gudang Utama', 'type' => 'warehouse', 'description' => 'Cold storage utama, suhu -20°C', 'is_active' => true, 'user_id' => $this->userId['admin']],
+            ['id' => 2, 'name' => 'Freezer Toko', 'type' => 'store', 'description' => 'Freezer display di toko untuk penjualan eceran', 'is_active' => true, 'user_id' => $this->userId['admin']],
+            ['id' => 3, 'name' => 'Cold Storage Cadangan', 'type' => 'warehouse', 'description' => 'Cadangan kapasitas, belum dipakai', 'is_active' => false, 'user_id' => $this->userId['admin']],
+            ['id' => 4, 'name' => 'Gudang Produksi', 'type' => 'warehouse', 'description' => 'Penyimpanan produk beku dari produksi', 'is_active' => true, 'user_id' => $this->userId['admin']],
+            ['id' => 5, 'name' => 'Gudang Distribusi', 'type' => 'warehouse', 'description' => 'Penyimpanan barang siap dikirim', 'is_active' => true, 'user_id' => $this->userId['admin']],
+            ['id' => 6, 'name' => 'Booth Pameran', 'type' => 'booth', 'description' => 'Booth pameran / event untuk penjualan di lokasi acara', 'is_active' => true, 'user_id' => $this->userId['admin']],
         ];
+        $warehouseLocationIds = array_column(
+            array_filter($locations, fn (array $location) => $location['type'] === 'warehouse'),
+            'id'
+        );
+        if ($warehouseLocationIds === []) {
+            throw new \LogicException('AllTableSeeder memerlukan minimal satu lokasi gudang.');
+        }
 
         $suppliers = [
             ['id' => 1, 'name' => 'PT Mitra Pangan Nusantara', 'phone' => '0215550101', 'address' => 'Jl. Raya Cibitung No. 12, Bekasi', 'description' => 'Sosis, bakso, dan daging sapi beku', 'is_active' => true],
@@ -204,35 +214,36 @@ class AllTableSeeder extends Seeder
         }
         $customers = array_map(fn ($c) => $c + ['user_id' => $this->userId['kasir']], $customers);
 
-        // [nama, kategori, supplier, lokasi, modal, harga, harga grosir, min qty grosir,
+        // [nama, kategori, supplier, modal, harga, harga grosir, min qty grosir,
         //  min stok, satuan, lead time (hari), popularitas]
         $catalog = [
-            ['Nugget Ayam Original 500g', 1, 4, 2, 28000, 35000, 31500, 10, 30, 'pack', 2, 10],
-            ['Nugget Ayam Crispy 1kg', 1, 4, 1, 52000, 65000, 58000, 6, 20, 'pack', 2, 7],
-            ['Chicken Wings Frozen 1kg', 1, 4, 1, 40000, 50000, 45000, 6, 15, 'pack', 3, 5],
-            ['Chicken Katsu 500g', 1, 4, 2, 32000, 40000, 36000, 10, 20, 'pack', 2, 6],
-            ['Risoles Ragout Ayam isi 10', 1, 4, 2, 20000, 27000, 24000, 10, 20, 'pack', 2, 5],
-            ['Sosis Sapi 500g', 2, 1, 2, 30000, 38000, 34000, 10, 30, 'pack', 2, 9],
-            ['Sosis Ayam Jumbo 1kg', 2, 1, 1, 45000, 57000, 51000, 6, 20, 'pack', 2, 6],
-            ['Bakso Sapi Halus 500g', 2, 1, 2, 30000, 38000, 34000, 10, 25, 'pack', 2, 8],
-            ['Bakso Urat 500g', 2, 1, 2, 33000, 42000, 37500, 10, 20, 'pack', 2, 6],
-            ['Bakso Ikan 500g', 2, 3, 2, 27000, 35000, 31500, 10, 20, 'pack', 2, 5],
-            ['Dimsum Ayam isi 10', 3, 3, 2, 22000, 30000, 27000, 10, 30, 'pack', 2, 9],
-            ['Dimsum Udang isi 10', 3, 3, 2, 28000, 38000, 34000, 10, 20, 'pack', 2, 6],
-            ['Siomay Ikan isi 20', 3, 3, 2, 30000, 40000, 36000, 8, 20, 'pack', 2, 6],
-            ['Otak-otak Ikan isi 10', 3, 3, 2, 18000, 25000, 22500, 10, 20, 'pack', 2, 4],
-            ['Udang Kupas 500g', 3, 3, 1, 55000, 70000, 63000, 6, 10, 'pack', 3, 4],
-            ['Tempura Udang isi 10', 3, 3, 2, 38000, 50000, 45000, 6, 12, 'pack', 3, 3],
-            ['Kentang Goreng Shoestring 1kg', 4, 5, 1, 28000, 36000, 32000, 10, 25, 'pack', 3, 8],
-            ['Kentang Wedges 1kg', 4, 5, 1, 30000, 39000, 35000, 10, 15, 'pack', 3, 4],
-            ['Cireng Isi Ayam Pedas isi 20', 4, 2, 2, 20000, 28000, 25000, 10, 20, 'pack', 2, 6],
-            ['Cheese Roll isi 10', 4, 2, 2, 24000, 32000, 29000, 10, 15, 'pack', 2, 4],
-            ['Daging Sapi Slice 500g', 5, 1, 1, 60000, 75000, 68000, 6, 12, 'pack', 3, 4],
-            ['Fillet Dada Ayam 1kg', 5, 4, 1, 38000, 48000, 43000, 6, 15, 'pack', 2, 5],
+            ['Nugget Ayam Original 500g', 1, 4, 28000, 35000, 31500, 10, 30, 'pack', 2, 10],
+            ['Nugget Ayam Crispy 1kg', 1, 4, 52000, 65000, 58000, 6, 20, 'pack', 2, 7],
+            ['Chicken Wings Frozen 1kg', 1, 4, 40000, 50000, 45000, 6, 15, 'pack', 3, 5],
+            ['Chicken Katsu 500g', 1, 4, 32000, 40000, 36000, 10, 20, 'pack', 2, 6],
+            ['Risoles Ragout Ayam isi 10', 1, 4, 20000, 27000, 24000, 10, 20, 'pack', 2, 5],
+            ['Sosis Sapi 500g', 2, 1, 30000, 38000, 34000, 10, 30, 'pack', 2, 9],
+            ['Sosis Ayam Jumbo 1kg', 2, 1, 45000, 57000, 51000, 6, 20, 'pack', 2, 6],
+            ['Bakso Sapi Halus 500g', 2, 1, 30000, 38000, 34000, 10, 25, 'pack', 2, 8],
+            ['Bakso Urat 500g', 2, 1, 33000, 42000, 37500, 10, 20, 'pack', 2, 6],
+            ['Bakso Ikan 500g', 2, 3, 27000, 35000, 31500, 10, 20, 'pack', 2, 5],
+            ['Dimsum Ayam isi 10', 3, 3, 22000, 30000, 27000, 10, 30, 'pack', 2, 9],
+            ['Dimsum Udang isi 10', 3, 3, 28000, 38000, 34000, 10, 20, 'pack', 2, 6],
+            ['Siomay Ikan isi 20', 3, 3, 30000, 40000, 36000, 8, 20, 'pack', 2, 6],
+            ['Otak-otak Ikan isi 10', 3, 3, 18000, 25000, 22500, 10, 20, 'pack', 2, 4],
+            ['Udang Kupas 500g', 3, 3, 55000, 70000, 63000, 6, 10, 'pack', 3, 4],
+            ['Tempura Udang isi 10', 3, 3, 38000, 50000, 45000, 6, 12, 'pack', 3, 3],
+            ['Kentang Goreng Shoestring 1kg', 4, 5, 28000, 36000, 32000, 10, 25, 'pack', 3, 8],
+            ['Kentang Wedges 1kg', 4, 5, 30000, 39000, 35000, 10, 15, 'pack', 3, 4],
+            ['Cireng Isi Ayam Pedas isi 20', 4, 2, 20000, 28000, 25000, 10, 20, 'pack', 2, 6],
+            ['Cheese Roll isi 10', 4, 2, 24000, 32000, 29000, 10, 15, 'pack', 2, 4],
+            ['Daging Sapi Slice 500g', 5, 1, 60000, 75000, 68000, 6, 12, 'pack', 3, 4],
+            ['Fillet Dada Ayam 1kg', 5, 4, 38000, 48000, 43000, 6, 15, 'pack', 2, 5],
         ];
 
         $products = [];
-        foreach ($catalog as $i => [$name, $cat, $sup, $loc, $cost, $price, $wh, $whMin, $minStock, $unit, $lead, $pop]) {
+        foreach ($catalog as $i => [$name, $cat, $sup, $cost, $price, $wh, $whMin, $minStock, $unit, $lead, $pop]) {
+            $loc = $warehouseLocationIds[$i % count($warehouseLocationIds)];
             $id = $i + 1;
             $retailMargin = mt_rand(38, 55) / 100;
             $whMargin = mt_rand(30, 37) / 100;
@@ -276,6 +287,7 @@ class AllTableSeeder extends Seeder
 
         // ============ SIMULASI 6 BULAN ============
         $this->simulate();
+        $this->seedAdditionalPurchaseRequests();
 
         // ============ STOCKS (turunan dari ledger) ============
         $stocks = [];
@@ -461,6 +473,52 @@ class AllTableSeeder extends Seeder
             $this->generateSales($d);
             $this->generateOperationalExpenses($d);
             $this->checkReorder($d);
+        }
+    }
+
+    private function seedAdditionalPurchaseRequests(): void
+    {
+        $requests = [
+            [1, 25],
+            [2, 15],
+            [3, 20],
+            [4, 30],
+            [5, 12],
+        ];
+        $date = $this->today->copy();
+        $dateKey = $date->toDateString();
+
+        foreach ($requests as $index => [$productId, $quantity]) {
+            $meta = $this->meta[$productId];
+            $locationId = $meta['loc'];
+            $sequence = ($this->counters['pr'][$dateKey] ?? 0) + 1;
+            $this->counters['pr'][$dateKey] = $sequence;
+            $createdAt = $date->copy()->setTime(9 + $index, 0);
+
+            $this->purchaseRequests[] = [
+                'id' => ++$this->prSeq,
+                'ticket_number' => 'PR-' . $date->format('Ymd') . '-' . str_pad((string) $sequence, 3, '0', STR_PAD_LEFT),
+                'product_id' => $productId,
+                'location_id' => $locationId,
+                'supplier_id' => $meta['sup'],
+                'ledger_id' => null,
+                'requested_by' => $this->userId['gudang'],
+                'reviewed_by' => null,
+                'purchased_by' => null,
+                'received_by' => null,
+                'requested_qty' => $quantity,
+                'received_qty' => 0,
+                'status' => self::PR_PENDING,
+                'request_notes' => 'Permintaan pembelian tambahan untuk persediaan gudang.',
+                'rejection_reason' => null,
+                'reviewed_at' => null,
+                'invoice_number' => null,
+                'proof_image' => null,
+                'total_cost' => 0,
+                'purchased_at' => null,
+                'received_at' => null,
+                'created_at' => $createdAt->toDateTimeString(),
+            ];
         }
     }
 

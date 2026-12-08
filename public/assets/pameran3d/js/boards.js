@@ -1,11 +1,11 @@
 // boards.js — tekstur papan 3D yang langsung menampilkan DATA ASLI sejak awal:
 //   • coldPanelTexture()    panel digital kulkas (suhu + stok gudang)
-//   • createBoothScreen()   layar tablet "Stok Booth" (bisa digilir antar lokasi)
+//   • createBoothScreen()   layar tablet stok gudang (bisa digilir antar lokasi)
 //   • financeTotemTexture() totem laba/rugi (KPI + grafik 12 bulan)
 //   • frostTexture()        embun di pintu kaca kulkas
 import { renderer, requestRender } from './core.js';
 import { cv, tex } from './textures.js';
-import { KK, COLD_BOARD, BOOTH_BOARD, FINANCE_BOARD, LOCATION_BOARDS } from './config.js';
+import { KK, COLD_BOARD, FINANCE_BOARD, LOCATION_BOARDS } from './config.js';
 
 const FONT = '"Plus Jakarta Sans",sans-serif';
 const MONO = '"JetBrains Mono",monospace';
@@ -81,7 +81,7 @@ export function coldPanelTexture() {
     ctx.fillStyle = '#4ade80'; ctx.beginPath(); ctx.arc(54, 212, 6, 0, Math.PI * 2); ctx.fill();
     ctx.font = `800 18px ${FONT}`; ctx.fillText('STABIL', 70, 219);
 
-    ctx.fillStyle = '#a1b8b3'; ctx.font = `600 20px ${FONT}`; ctx.fillText(fitText(ctx, b.name || 'Gudang Utama', 270), 32, 268);
+    ctx.fillStyle = '#a1b8b3'; ctx.font = `600 20px ${FONT}`; ctx.fillText(fitText(ctx, b.name || 'Gudang', 270), 32, 268);
     ctx.fillStyle = '#fff'; ctx.font = `800 32px ${MONO}`; ctx.fillText(`${num(b.total)} unit`, 32, 312);
 
     ctx.fillStyle = 'rgba(183,212,206,.25)'; ctx.fillRect(330, 40, 2, 260);
@@ -108,7 +108,7 @@ export function frostTexture() {
 // ---------- Tablet Stok Booth: 660x400 (plane .56 x .34) ----------
 // Kembalikan { texture, set(board) } supaya isinya bisa digilir antar lokasi.
 export function createBoothScreen() {
-  let board = (LOCATION_BOARDS && LOCATION_BOARDS[0]) || BOOTH_BOARD || {};
+  let board = (LOCATION_BOARDS && LOCATION_BOARDS[0]) || COLD_BOARD || {};
   const [c, ctx] = cv(660, 400);
   const t = tex(c);
   t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
@@ -118,7 +118,7 @@ export function createBoothScreen() {
     const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#102830'); g.addColorStop(1, '#17343d');
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = 'rgba(255,255,255,.06)'; ctx.fillRect(0, 0, W, 64);
-    ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.font = `800 28px ${FONT}`; ctx.fillText('STOK BOOTH', 28, 42);
+    ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.font = `800 28px ${FONT}`; ctx.fillText('STOK GUDANG', 28, 42);
     rrect(ctx, W - 118, 16, 94, 34, 17); ctx.fillStyle = 'rgba(183,212,206,.18)'; ctx.fill();
     ctx.fillStyle = '#4ade80'; ctx.beginPath(); ctx.arc(W - 98, 33, 5, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = KK.mint; ctx.font = `800 16px ${FONT}`; ctx.fillText('LIVE', W - 84, 39);
@@ -126,7 +126,7 @@ export function createBoothScreen() {
     ctx.fillStyle = '#fff'; ctx.font = `800 92px ${FONT}`; ctx.fillText(num(b.total), 28, 170);
     ctx.fillStyle = KK.mint; ctx.font = `700 20px ${FONT}`; ctx.fillText('unit tersedia', 30, 204);
     ctx.fillStyle = '#a1b8b3'; ctx.font = `600 18px ${FONT}`;
-    ctx.fillText(fitText(ctx, b.name || 'Booth Pameran', 240), 30, 234);
+    ctx.fillText(fitText(ctx, b.name || 'Gudang', 240), 30, 234);
     ctx.fillText(`${num(b.productCount)} produk`, 30, 260);
 
     ctx.fillStyle = 'rgba(183,212,206,.25)'; ctx.fillRect(284, 90, 2, 210);

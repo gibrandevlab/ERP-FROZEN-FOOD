@@ -1,9 +1,7 @@
 <?php
 
 use App\Http\Controllers\PameranController;
-use App\Models\Location;
 use App\Models\Product;
-use App\Models\Stock;
 use App\Services\PameranBoardData;
 use Illuminate\Support\Facades\Route;
 use Livewire\Volt\Volt;
@@ -11,6 +9,22 @@ use Livewire\Volt\Volt;
 // ─── Halaman Publik ───────────────────────────────────────────────────────────
 Route::redirect('/', '/login');
 Route::get('/pameran', function () {
+    $pameranImageUrl = static function (?string $image): ?string {
+        if (! $image) {
+            return null;
+        }
+
+        $path = (string) parse_url($image, PHP_URL_PATH);
+        $path = preg_replace('~^/?storage/~', '', ltrim($path ?: $image, '/'));
+        $thumbnail = 'assets/pameran3d/products/'.pathinfo(basename($path), PATHINFO_FILENAME).'.webp';
+
+        if (is_file(public_path($thumbnail))) {
+            return asset($thumbnail);
+        }
+
+        return asset('storage/'.ltrim($path, '/'));
+    };
+
     // 1 produk unggulan per kategori (maks 5 frame produk di Virtual Space 3D)
     $featured = Product::with('category')
         ->orderBy('id')
@@ -25,40 +39,25 @@ Route::get('/pameran', function () {
             'category' => $p->category?->name,
             'stock' => (int) $p->totalStock(),
             'unit' => $p->unit,
-            'image' => $p->image ? asset('storage/'.ltrim($p->image, '/')) : null,
+            'image' => $pameranImageUrl($p->image),
             'detail_url' => route('pameran.produk', $p->slug),
         ]);
 
-    // Matriks stok per lokasi untuk board "Stok per Lokasi"
-    $locColors = [
-        'Gudang Utama' => '#b7d4ce',
-        'Booth Pameran' => '#38bdf8',
-        'Freezer Toko' => '#22c55e',
-        'Cold Storage Cadangan' => '#94a3b8',
-    ];
-    $stockMatrix = Location::orderBy('id')->get()->map(function ($loc) use ($locColors) {
-        $items = Stock::with('product')
-            ->where('location_id', $loc->id)
-            ->where('quantity', '>', 0)
-            ->orderByDesc('quantity')
-            ->limit(7)
-            ->get()
-            ->map(fn ($s) => [
-                'name' => $s->product?->name ?? '—',
-                'qty' => (int) $s->quantity,
-                'unit' => $s->product?->unit ?? '',
-            ])
-            ->all();
-
-        return [
-            'name' => $loc->name === 'Cold Storage Cadangan' ? 'Cadangan (Off)' : $loc->name,
-            'color' => $locColors[$loc->name] ?? '#94a3b8',
-            'active' => (bool) $loc->is_active,
-            'items' => $items,
-        ];
-    })->values()->all();
-
     $boards = app(PameranBoardData::class)->all();
+    $stockMatrix = collect($boards['locationBoards'])
+        ->map(fn (array $board) => [
+            'name' => $board['name'],
+            'color' => $board['active'] ? '#b7d4ce' : '#94a3b8',
+            'active' => $board['active'],
+            'items' => $board['items'],
+        ])
+        ->values()
+        ->all();
+
+    foreach ($boards['productGallery'] as &$product) {
+        $product['image'] = $pameranImageUrl($product['image'] ?? null);
+    }
+    unset($product);
 
     return view('pameran', compact('featured', 'stockMatrix', 'boards'));
 })->name('pameran');
