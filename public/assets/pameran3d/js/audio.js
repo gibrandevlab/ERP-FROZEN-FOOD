@@ -51,10 +51,14 @@ export function buildSpeaker() {
   footstep.setLoop(false);
 
   const ready = buf => { sound.setBuffer(buf); bufferReady = true; if (started && enabled && !sound.isPlaying) sound.play(); };
-  new THREE.AudioLoader().load(
-    MUSIC_URL, ready, undefined,
-    () => { console.info('[audio] file musik tidak ditemukan, pakai loop bawaan.'); ready(makeFallbackBuffer(listener.context)); }
-  );
+  if (MUSIC_URL) {
+    new THREE.AudioLoader().load(
+      MUSIC_URL, ready, undefined,
+      () => { console.info('[audio] file musik tidak ditemukan, pakai loop bawaan.'); ready(makeFallbackBuffer(listener.context)); }
+    );
+  } else {
+    ready(makeFallbackBuffer(listener.context));
+  }
 }
 
 export function playFootstep() {

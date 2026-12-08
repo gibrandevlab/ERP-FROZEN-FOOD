@@ -1,3 +1,18 @@
+@php
+    $pameranJsPath = public_path('assets/pameran3d/js');
+    $pameranJsImports = [
+        'three' => 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js',
+        'three/addons/' => 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/',
+    ];
+
+    foreach (glob($pameranJsPath . DIRECTORY_SEPARATOR . '*.js') ?: [] as $modulePath) {
+        $moduleUrl = asset('assets/pameran3d/js/' . basename($modulePath));
+        $pameranJsImports[$moduleUrl] = $moduleUrl . '?v=' . substr(sha1_file($modulePath), 0, 12);
+    }
+
+    $pameranCssPath = public_path('assets/pameran3d/css/virtual-space.css');
+    $pameranMainJsPath = $pameranJsPath . DIRECTORY_SEPARATOR . 'main.js';
+@endphp
 <!doctype html>
 <html lang="id">
 <head>
@@ -9,13 +24,10 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-    <link rel="stylesheet" href="{{ asset('assets/pameran3d/css/virtual-space.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/pameran3d/css/virtual-space.css') }}?v={{ substr(sha1_file($pameranCssPath), 0, 12) }}">
     <script type="importmap">
         {
-            "imports": {
-                "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-                "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
-            }
+            "imports": @json($pameranJsImports, JSON_UNESCAPED_SLASHES)
         }
     </script>
     <script>
@@ -23,7 +35,7 @@
             'origin' => url('/'),
             'pameranAssets' => asset('assets/img/pameran'),
             'logoUrl' => asset('favicon.svg'),
-            'musicUrl' => asset('assets/audio/booth-music.mp3'),
+            'musicUrl' => null,
             'featured' => $featured,
             'stockMatrix' => $stockMatrix,
             'routes' => [
@@ -182,6 +194,6 @@
         </div>
     </section>
 
-    <script type="module" src="{{ asset('assets/pameran3d/js/main.js') }}"></script>
+    <script type="module" src="{{ asset('assets/pameran3d/js/main.js') }}?v={{ substr(sha1_file($pameranMainJsPath), 0, 12) }}"></script>
 </body>
 </html>

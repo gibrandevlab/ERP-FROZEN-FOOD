@@ -81,13 +81,24 @@ export function fascia() {
     ctx.fillStyle = '#faf7f0'; ctx.beginPath();
     if (ctx.roundRect) ctx.roundRect(2920, 20, 796, 140, 20); else ctx.rect(2920, 20, 796, 140);
     ctx.fill();
-    const fit = (im, x, y, w, h) => { if (!im) return; const s = Math.min(w / im.width, h / im.height); ctx.drawImage(im, x + (w - im.width * s) / 2, y + (h - im.height * s) / 2, im.width * s, im.height * s); };
-    fit(imgs.ubsi, 2948, 32, 152, 116); fit(imgs.unggul, 3132, 32, 156, 116); fit(imgs.digital, 3318, 32, 370, 116);
+    const fit = (im, label, x, y, w, h) => {
+      if (im) {
+        const s = Math.min(w / im.width, h / im.height);
+        ctx.drawImage(im, x + (w - im.width * s) / 2, y + (h - im.height * s) / 2, im.width * s, im.height * s);
+        return;
+      }
+
+      ctx.fillStyle = KK.dark; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = `700 ${Math.min(24, h * .2)}px "Plus Jakarta Sans",sans-serif`;
+      ctx.fillText(label, x + w / 2, y + h / 2, w - 12);
+    };
+    fit(imgs.ubsi, 'UBSI', 2948, 32, 152, 116);
+    fit(imgs.unggul, 'AKREDITASI UNGGUL', 3132, 32, 156, 116);
+    fit(imgs.digital, 'KAMPUS DIGITAL KREATIF', 3318, 32, 370, 116);
   }
   draw();
   const t = tex(c); t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const load = (k, src) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => { imgs[k] = im; draw(); t.needsUpdate = true; requestRender(); }; im.src = src; };
   load('brand', LOGO_URL);
-  load('ubsi', `${PAM}logo-ubsi.png`); load('unggul', `${PAM}logo-unggul-banpt.png`); load('digital', `${PAM}logo-kampus-digital-kreatif.png`);
   return t;
 }
