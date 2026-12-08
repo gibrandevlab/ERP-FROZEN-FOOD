@@ -1,10 +1,78 @@
 <?php
 
+use App\Http\Controllers\PameranController;
+use App\Models\Location;
+use App\Models\Product;
+use App\Models\Stock;
 use Illuminate\Support\Facades\Route;
 use Livewire\Volt\Volt;
 
 // ─── Halaman Publik ───────────────────────────────────────────────────────────
 Route::redirect('/', '/login');
+Route::get('/pameran', function () {
+    // 1 produk unggulan per kategori (maks 5 frame produk di Virtual Space 3D)
+    $featured = Product::with('category')
+        ->orderBy('id')
+        ->get()
+        ->groupBy('category_id')
+        ->sortKeys()
+        ->map(fn ($items) => $items->first())
+        ->take(5)
+        ->values()
+        ->map(fn ($p) => [
+            'name' => $p->name,
+            'category' => $p->category?->name,
+            'stock' => (int) $p->totalStock(),
+            'unit' => $p->unit,
+            'image' => $p->image ? asset('storage/'.ltrim($p->image, '/')) : null,
+            'detail_url' => route('pameran.produk', $p->slug),
+        ]);
+
+    // Matriks stok per lokasi untuk board "Stok per Lokasi"
+    $locColors = [
+        'Gudang Utama' => '#b7d4ce',
+        'Booth Pameran' => '#38bdf8',
+        'Freezer Toko' => '#22c55e',
+        'Cold Storage Cadangan' => '#94a3b8',
+    ];
+    $stockMatrix = Location::orderBy('id')->get()->map(function ($loc) use ($locColors) {
+        $items = Stock::with('product')
+            ->where('location_id', $loc->id)
+            ->where('quantity', '>', 0)
+            ->orderByDesc('quantity')
+            ->limit(7)
+            ->get()
+            ->map(fn ($s) => [
+                'name' => $s->product?->name ?? '—',
+                'qty' => (int) $s->quantity,
+                'unit' => $s->product?->unit ?? '',
+            ])
+            ->all();
+
+        return [
+            'name' => $loc->name === 'Cold Storage Cadangan' ? 'Cadangan (Off)' : $loc->name,
+            'color' => $locColors[$loc->name] ?? '#94a3b8',
+            'active' => (bool) $loc->is_active,
+            'items' => $items,
+        ];
+    })->values()->all();
+
+    return view('pameran', compact('featured', 'stockMatrix'));
+})->name('pameran');
+
+// ─── Modul Publik Pameran (read-only) ─────────────────────────────────────────
+// Dipakai sebagai iframe dari Virtual Space 3D. Sengaja TANPA middleware auth/RBAC
+// agar pengunjung pameran dapat melihat data operasional secara read-only.
+Route::prefix('pameran')->name('pameran.')->controller(PameranController::class)->group(function () {
+    Route::get('/katalog', 'katalog')->name('katalog');
+    Route::get('/info', 'info')->name('info');
+    Route::get('/stok-lokasi', 'stokLokasi')->name('stok-lokasi');
+    Route::get('/riwayat-transfer', 'riwayatTransfer')->name('riwayat-transfer');
+    Route::get('/stok-menipis', 'stokMenipis')->name('stok-menipis');
+    Route::get('/laba-rugi', 'labaRugi')->name('laba-rugi');
+    Route::get('/produk/{slug}', 'produk')->name('produk');
+});
+
 Route::middleware(['auth'])->group(function () {
 
     // Dashboard
@@ -96,4 +164,4 @@ Route::middleware(['auth'])->group(function () {
     Route::view('profile', 'profile')->name('profile');
 });
 
-require __DIR__ . '/auth.php';
+require __DIR__.'/auth.php';
