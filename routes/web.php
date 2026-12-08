@@ -4,6 +4,7 @@ use App\Http\Controllers\PameranController;
 use App\Models\Location;
 use App\Models\Product;
 use App\Models\Stock;
+use App\Services\PameranBoardData;
 use Illuminate\Support\Facades\Route;
 use Livewire\Volt\Volt;
 
@@ -57,7 +58,9 @@ Route::get('/pameran', function () {
         ];
     })->values()->all();
 
-    return view('pameran', compact('featured', 'stockMatrix'));
+    $boards = app(PameranBoardData::class)->all();
+
+    return view('pameran', compact('featured', 'stockMatrix', 'boards'));
 })->name('pameran');
 
 // ─── Modul Publik Pameran (read-only) ─────────────────────────────────────────
