@@ -98,7 +98,16 @@ export function fascia() {
   }
   draw();
   const t = tex(c); t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-  const load = (k, src) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => { imgs[k] = im; draw(); t.needsUpdate = true; requestRender(); }; im.src = src; };
+  const load = (k, src) => {
+    const im = new Image();
+    im.crossOrigin = 'anonymous';
+    im.onload = () => { imgs[k] = im; draw(); t.needsUpdate = true; requestRender(); };
+    im.onerror = () => console.error(`Gagal memuat aset booth: ${src}`);
+    im.src = src;
+  };
   load('brand', LOGO_URL);
+  load('ubsi', `${PAM}logo-ubsi.png`);
+  load('unggul', `${PAM}logo-akreditasi-unggul.png`);
+  load('digital', `${PAM}logo-kampus-digital-kreatif.png`);
   return t;
 }
