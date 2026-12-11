@@ -1,0 +1,19 @@
+<?php
+// Tambahkan / gabungkan ke routes/web.php (PUBLIK, tanpa middleware auth).
+// Cek dulu route yang sudah ada:  php artisan route:list --name=pameran
+// Kalau sebagian sudah ada (stok-lokasi, laba-rugi, dst.), cukup tambahkan 'katalog' dan 'info',
+// dan pastikan nama route-nya persis sama dengan yang dipakai di blade (pameran.*).
+
+use App\Http\Controllers\PameranController;
+
+Route::prefix('pameran')->name('pameran.')->controller(PameranController::class)->group(function () {
+    Route::get('/katalog',          'katalog')->name('katalog');
+    Route::get('/info',             'info')->name('info');
+    Route::get('/stok-lokasi',      'stokLokasi')->name('stok-lokasi');
+    Route::get('/riwayat-transfer', 'riwayatTransfer')->name('riwayat-transfer');
+    Route::get('/stok-menipis',     'stokMenipis')->name('stok-menipis');
+    Route::get('/laba-rugi',        'labaRugi')->name('laba-rugi');
+    Route::get('/produk/{slug}',    'produk')->name('produk');
+});
+
+// Route halaman 3D-nya sendiri (name 'pameran') TIDAK diubah.
